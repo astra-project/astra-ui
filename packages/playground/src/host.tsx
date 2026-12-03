@@ -9,6 +9,7 @@ import {
   type ProvenanceRecord,
 } from '@astra-spec/sdk/reports';
 import { ArtifactPreview, type ArtifactRenderer } from '@astra-spec/ui/components';
+import { resultStatus } from '@astra-spec/ui/model';
 import { tablePreviewFromDelimited, metricPreviewFromJson, type ArtifactPreviewData } from '@astra-spec/ui/lib';
 import { useEffect, useState } from 'react';
 import fixture from '../fixtures/desi.json';
@@ -26,8 +27,8 @@ export const analysisRoot = (() => {
 })();
 export const statusReport = parseStatusReport(fixture.status);
 export const index = indexResolvedAnalysis(analysisDocument);
-export const defaultUniverse = analysisDocument.analyses[0]?.universes[0]?.ref;
-const artifacts: Record<string, FixtureArtifact> = Object.fromEntries(
+export const defaultUniverse = analysisRoot.universes[0]?.ref;
+const artifacts = new Map<string, FixtureArtifact>(
   Object.entries(fixture.artifacts).map(([id, artifact]) => [
     id,
     { ...artifact, url: `${import.meta.env.BASE_URL}${artifact.url.replace(/^\//, '')}` },
@@ -40,13 +41,13 @@ function fixtureResult(output: Output): Result | undefined {
 }
 export function fixtureArtifact(output: Output): FixtureArtifact | undefined {
   const result = fixtureResult(output);
-  return result ? artifacts[result.id] : undefined;
+  return result ? artifacts.get(result.id) : undefined;
 }
 const imageFormats = new Set(['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp']);
 const previewCache = new Map<string, Promise<ArtifactPreviewData>>();
-function loadPreview(output: Output, result: Result | undefined): Promise<ArtifactPreviewData> {
-  const artifact = result ? artifacts[result.id] : undefined;
-  if (!artifact || !result) return Promise.resolve({ kind: 'unavailable' });
+function loadPreview(output: Output, result: Result): Promise<ArtifactPreviewData> {
+  const artifact = artifacts.get(result.id);
+  if (!artifact) return Promise.resolve({ kind: 'unavailable' });
   let pending = previewCache.get(result.id);
   if (!pending) {
     pending = imageFormats.has(artifact.format)
@@ -70,11 +71,11 @@ function loadPreview(output: Output, result: Result | undefined): Promise<Artifa
 function HostArtifactPreview({
   output,
   compact,
-  result = fixtureResult(output),
+  result,
 }: {
   output: Output;
   compact: boolean;
-  result?: Result | undefined;
+  result: Result;
 }) {
   const [preview, setPreview] = useState<ArtifactPreviewData | undefined>();
   useEffect(() => {
@@ -96,18 +97,16 @@ function HostArtifactPreview({
     <ArtifactPreview
       output={output}
       result={result}
-      status={result ? statusReport.statuses[result.id] : undefined}
+      status={resultStatus(statusReport, result)}
       preview={preview}
       compact={compact}
     />
   );
 }
-export const renderArtifact: ArtifactRenderer = (output, { compact, result, universeRef }) => {
-  const selected = result ?? (universeRef === undefined ? fixtureResult(output) : undefined);
-  return selected && artifacts[selected.id] ? (
-    <HostArtifactPreview output={output} result={selected} compact={compact} />
-  ) : null;
-};
+export const renderArtifact: ArtifactRenderer = (output, { compact, result }) =>
+  result && artifacts.has(result.id)
+    ? <HostArtifactPreview key={result.id} output={output} result={result} compact={compact} />
+    : null;
 export const paperMetadata = {
   '10.48550/arxiv.2404.03000': {
     title: 'DESI 2024 III: Baryon Acoustic Oscillations from Galaxies and Quasars',
@@ -116,7 +115,7 @@ export const paperMetadata = {
 };
 /** A clearly synthetic record used only in provenance component stories. */
 export const sampleRun: ProvenanceRecord = {
-  address: 'outputs.bao_fit_plot#baseline',
+  address: 'bao_fit_plot#baseline',
   spec_version: '0.1.0',
   content_hash: 'sha256:example',
   size: 128,

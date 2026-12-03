@@ -93,6 +93,10 @@ Import the layer you need, for example `@astra-spec/ui/components` or
 
 ## Development
 
+The workspace pins the published `@astra-spec/sdk@0.2.0-rc2` for astra-spec
+0.1.0rc3. To try this branch in another app, run `npm pack --workspace @astra-spec/ui`
+here and install the resulting tarball alongside `@astra-spec/sdk@0.2.0-rc2` in the app.
+
 Requires Node.js 20 or newer. The branded playground loads the published
 `@lightcone-research/brand/adapters/astra.css` integration and sets both the
 ASTRA and Lightcone colour-scheme attributes. The unbranded mode does not load

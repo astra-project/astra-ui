@@ -21,7 +21,9 @@ npm install @astra-spec/ui @astra-spec/sdk react react-dom
 ```
 
 The package is ESM-only and requires Node.js 20 or newer. Its peer dependency
-ranges are `@astra-spec/sdk@^0.2.0-rc1` and React/React DOM 18 or 19.
+ranges for this branch are `@astra-spec/sdk@^0.2.0-rc2` and React/React DOM 18 or 19.
+To try it before release, install the UI tarball from this branch alongside
+`@astra-spec/sdk@0.2.0-rc2`.
 
 ## Quick start
 
@@ -94,7 +96,7 @@ Its most useful options are:
 - `labels` overrides user-facing strings.
 - `index` accepts a `ResolvedAnalysisIndex` the host has already built.
 - `universeRef` with `onUniverseChange` controls the universe; `defaultUniverseRef` selects an initial universe for internal navigation. Switching uses the same complete report and requires no resolution or I/O.
-- `statusReport` supplies native provenance and byte availability, joined by result ID. Once-built outputs remain available across universes; driven child results follow their owning universe.
+- `statusReport` supplies native provenance and byte availability, joined by result ID. A repository root supplies the universe choices for its sub-analyses. An analysis declared at a commit has its own choices. Use the selected result’s `places` for artifact and record paths in its repository.
 
 ### Inventory blocks
 

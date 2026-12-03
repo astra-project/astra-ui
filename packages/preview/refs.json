@@ -4,12 +4,13 @@
   },
   "theme": {
     "repository": "https://github.com/astra-project/astra-theme.git",
-    "ref": "d0b2a4e04e8d07313b133a5507f6dd66a69408ac",
+    "ref": "36ab928998dc365750362fd7f91e41a46d86045a",
     "template": "themes/article"
   },
   "content": {
     "repository": "https://github.com/EiffL/myst_proto.git",
-    "ref": "186f5d577a025302ebb263d728d7327e3c1f3c66"
+    "ref": "186f5d577a025302ebb263d728d7327e3c1f3c66",
+    "manifestPatch": { "blob": "1440b23e643087538e4268a5166ee8341c51e5b2", "file": "desi-rc3.patch" }
   },
   "mystra": {
     "repository": "https://github.com/astra-project/MySTRA.git",

@@ -125,3 +125,21 @@ it('terminates declaration cycles while keeping their back-reference selectable'
   fireEvent.click(backReference);
   expect(onSelect).toHaveBeenCalledWith('');
 });
+
+it('keeps sibling declarations selectable and expands a shared subtree only once', () => {
+  const root = analysisAt(document);
+  const checks = { ...analysisAt(document, 2), key: 'checks' };
+  const shared: ResolvedAnalysis = {
+    ...document,
+    analyses: [
+      { ...root, declares: { clustering: child.key, checks: checks.key } },
+      { ...child, declares: { checks: checks.key } },
+      { ...checks, declares: { parent: '' } },
+    ],
+  };
+  render(<AnalysisTree document={shared} analysisKey={checks.key} onSelectAnalysis={() => undefined} />);
+  const links = screen.getAllByRole('button', { name: 'Checks' });
+  expect(links).toHaveLength(2);
+  expect(links.filter((link) => link.hasAttribute('aria-current'))).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'DESI demo' })).toHaveLength(2);
+});

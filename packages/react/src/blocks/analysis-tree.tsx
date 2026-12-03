@@ -6,6 +6,7 @@ import {
 } from '@astra-spec/sdk/reports';
 import { forwardRef, useId, useMemo, type HTMLAttributes } from 'react';
 import { analysisTitle } from '../model/records.js';
+import { declaringParents } from '../model/declarations.js';
 import { cn } from '../lib/cn.js';
 import { useLabels } from '../lib/labels.js';
 
@@ -24,28 +25,28 @@ function AnalysisNode({
   index,
   selectedPath,
   onSelectAnalysis,
-  ancestors,
+  parents,
+  expand,
 }: {
   analysis: Analysis;
   index: ResolvedAnalysisIndex;
   selectedPath: string;
   onSelectAnalysis: (key: string) => void;
-  ancestors: ReadonlySet<string>;
+  parents: ReadonlyMap<string, string>;
+  expand: boolean;
 }) {
-  const repeated = ancestors.has(analysis.key),
-    next = new Set([...ancestors, analysis.key]);
-  const children = repeated
-    ? []
-    : [...new Set(Object.values(analysis.declares))].flatMap((key) => {
+  const children = expand
+    ? [...new Set(Object.values(analysis.declares))].flatMap((key) => {
         const child = index.analysisByKey.get(key);
         return child ? [child] : [];
-      });
+      })
+    : [];
   return (
     <li>
       <button
         type="button"
         className="astra-analysis-tree__select"
-        aria-current={analysis.key === selectedPath ? 'page' : undefined}
+        aria-current={expand && analysis.key === selectedPath ? 'page' : undefined}
         onClick={() => {
           onSelectAnalysis(analysis.key);
         }}
@@ -61,7 +62,8 @@ function AnalysisNode({
               index={index}
               selectedPath={selectedPath}
               onSelectAnalysis={onSelectAnalysis}
-              ancestors={next}
+              parents={parents}
+              expand={parents.get(child.key) === analysis.key}
             />
           ))}
         </ul>
@@ -69,15 +71,18 @@ function AnalysisNode({
     </li>
   );
 }
-/** Declaration navigation follows the report graph and stops at back-references. */
+/** Expand each analysis once. Other declarations of it remain selectable links. */
 export const AnalysisTree = forwardRef<HTMLElement, AnalysisTreeProps>(function AnalysisTree(
   { document, index: providedIndex, analysisKey = '', onSelectAnalysis, showHeading = true, className, 'aria-label': hostLabel, ...props },
   ref,
 ) {
-  const labels = useLabels(),
-    headingId = useId(),
-    index = useMemo(() => providedIndex ?? indexResolvedAnalysis(document), [document, providedIndex]),
-    root = index.analysisByKey.get('');
+  const labels = useLabels();
+  const headingId = useId();
+  const { index, parents } = useMemo(() => {
+    const index = providedIndex ?? indexResolvedAnalysis(document);
+    return { index, parents: declaringParents(index) };
+  }, [document, providedIndex]);
+  const root = index.analysisByKey.get('');
   return (
     <nav
       data-slot="analysis-tree"
@@ -95,7 +100,8 @@ export const AnalysisTree = forwardRef<HTMLElement, AnalysisTreeProps>(function 
             index={index}
             selectedPath={analysisKey}
             onSelectAnalysis={onSelectAnalysis}
-            ancestors={new Set()}
+            parents={parents}
+            expand
           />
         ) : null}
       </ul>

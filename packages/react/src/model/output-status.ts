@@ -9,5 +9,7 @@ export interface OutputContext {
 
 /** The status-report entry for the result an output is shown with; none without a result. */
 export function resultStatus(statusReport: StatusReport | undefined, result: Result | undefined): Status | undefined {
-  return result ? statusReport?.statuses[result.id] : undefined;
+  return result && statusReport && Object.hasOwn(statusReport.statuses, result.id)
+    ? statusReport.statuses[result.id]
+    : undefined;
 }

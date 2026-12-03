@@ -1,36 +1,19 @@
 import type { Analysis, ResolvedAnalysisIndex, Universe } from '@astra-spec/sdk/reports';
+import { declaringParents } from './declarations.js';
 
 /**
- * Each reachable analysis's declaring parent, in the SDK's depth-first
- * declaration order from the root: a back-reference (a child declaring its
- * `parent`) reaches an analysis already visited and does not re-parent it.
- */
-function declaringParents(index: ResolvedAnalysisIndex): Map<string, string> {
-  const parents = new Map<string, string>();
-  const visited = new Set<string>();
-  const pending: [string, string | undefined][] = [['', undefined]];
-  while (pending.length) {
-    const [key, parent] = pending.pop() ?? ['', undefined];
-    if (visited.has(key)) continue;
-    visited.add(key);
-    if (parent !== undefined) parents.set(key, parent);
-    const declared = Object.values(index.analysisByKey.get(key)?.declares ?? {});
-    for (let position = declared.length - 1; position >= 0; position -= 1) {
-      const child = declared[position];
-      if (child !== undefined) pending.push([child, key]);
-    }
-  }
-  return parents;
-}
-
-/**
- * The universes that evaluate an analysis: its own, then its declaring
- * ancestors' (nearest first), which evaluate everything they declare, then any
- * other universe whose results build its outputs, whose selection covers its
- * decisions, or in which its findings' evidence is bound. A sub-analysis's own
- * universe evaluates nothing its parent declares, so it is not listed there.
+ * A repository root supplies universes to its sub-analyses. Following a
+ * declaration at a commit enters a separate root, with its own selections.
+ * Earlier v1 reports can also carry universes on nested analyses.
  */
 export function analysisUniverses(index: ResolvedAnalysisIndex, analysis: Analysis): Universe[] {
+  const sameRevision = (owner: Analysis) =>
+    owner.commit?.id === analysis.commit?.id && owner.commit?.repository === analysis.commit?.repository;
+  const owners = [...index.analysisByKey.values()].filter((owner) => sameRevision(owner) && owner.universes.length > 0);
+  if (owners.every((owner) => owner.folder === '.')) return owners.flatMap((owner) => owner.universes);
+
+  // Older v1 reports with nested universes describe their scope through the
+  // declaration graph, effective results, selections and evidence bindings.
   const listed = new Set<string>();
   const universes: Universe[] = [];
   const add = (universe: Universe) => {
@@ -39,10 +22,10 @@ export function analysisUniverses(index: ResolvedAnalysisIndex, analysis: Analys
     universes.push(universe);
   };
   const parents = declaringParents(index);
-  const lineage = new Set<string>();
-  for (let key: string | undefined = analysis.key; key !== undefined && !lineage.has(key); key = parents.get(key)) {
-    lineage.add(key);
-    index.analysisByKey.get(key)?.universes.forEach(add);
+  for (let key: string | undefined = analysis.key; key !== undefined; key = parents.get(key)) {
+    const owner = index.analysisByKey.get(key);
+    if (!owner || !sameRevision(owner)) break;
+    owner.universes.forEach(add);
   }
 
   const relevant = new Set<string>();
@@ -58,7 +41,7 @@ export function analysisUniverses(index: ResolvedAnalysisIndex, analysis: Analys
       }
     }
   }
-  for (const candidate of index.analysisByKey.values()) {
+  for (const candidate of owners) {
     for (const universe of candidate.universes) {
       if (relevant.has(universe.ref) || analysis.decisions.some((decision) => Object.hasOwn(universe.selection, decision.ref))) {
         add(universe);

@@ -36,8 +36,9 @@ Local checkouts are copied into the cache directory (`packages/preview/.cache/` 
 or `PREVIEW_CACHE` says otherwise) and never modified. Dependencies and MyST's
 cache in `.cache/` survive between runs, so a second build takes about a minute, dominated by
 the theme's Remix build. The first run also clones the pinned theme and content and installs the
-theme's dependencies. A local `--content` checkout is snapshotted into a throwaway Git
-repository, because ASTRA 0.1 only resolves tracked inputs.
+theme's dependencies. The preview keeps the content commit’s history for pinned
+analyses and provenance. A local `--content` checkout is snapshotted on top of
+its HEAD in the cache so working-tree edits are included.
 
 ## Pinned refs
 
@@ -55,6 +56,12 @@ must build with `npm` (the vendored astra-theme shells do) and its overlay must 
 tarball installed over its published `@astra-spec/ui` dependency. If a UI change breaks the
 theme's compile, the preview job fails, which is the intended signal: pass `--theme` (or the
 workflow's `theme` input) a compatible astra-theme branch until it is released.
+
+The theme, source-built MySTRA plugin and playground use the workspace's published
+`@astra-spec/sdk@0.2.0-rc2` for astra-spec 0.1.0rc3. The pinned DESI
+manifest predates rc3. In the preview copy, `desi-rc3.patch` preserves its three
+removed option constraints as descriptions. The patch applies only to the exact
+manifest blob in `refs.json`. Both surfaces resolve that copy.
 
 ## What the export contains
 

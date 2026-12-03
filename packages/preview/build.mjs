@@ -21,7 +21,8 @@
 //
 // A value naming an existing directory is used as a local checkout: it is copied
 // into .cache/ so the checkout itself is never modified. Anything else is fetched
-// shallowly from the repository in refs.json as a branch, tag, or commit.
+// from the repository in refs.json as a branch, tag, or commit. Content keeps
+// its history so the SDK can read declared commits and provenance records.
 //
 // The chain, step by step:
 //   1. `npm pack` @astra-spec/ui into a tarball;
@@ -145,7 +146,7 @@ function describe(dir) {
 const SKIP = new Set(['node_modules', '.git', '_build', '.cache', 'build', 'dist']);
 
 // Materialise a source under .cache/<name>. A local checkout is copied, a ref is
-// fetched shallowly. node_modules and MyST's _build cache in the work copy
+// fetched from its repository. node_modules and MyST's _build cache in the work copy
 // survive across runs so repeated local builds skip the slow parts.
 function materialize(name, source, repository) {
   const dir = join(work, name);
@@ -156,12 +157,14 @@ function materialize(name, source, repository) {
     for (const entry of readdirSync(dir)) {
       if (entry !== 'node_modules' && entry !== '_build') rmSync(join(dir, entry), { recursive: true, force: true });
     }
-    cpSync(from, dir, { recursive: true, filter: (path) => path === from || !SKIP.has(basename(path)) });
+    cpSync(from, dir, { recursive: true, verbatimSymlinks: true, filter: (path) => path === from || !SKIP.has(basename(path)) });
     return { dir, label: `${rel(from)} (${describe(from)})` };
   }
   log(`${name}: fetching ${source} from ${repository}`);
   if (!existsSync(join(dir, '.git'))) run('git', ['init', '-q'], { cwd: dir });
-  run('git', ['fetch', '-q', '--depth', '1', repository, source], { cwd: dir });
+  const depth = name !== 'content' ? ['--depth', '1']
+    : existsSync(join(dir, '.git/shallow')) ? ['--unshallow'] : [];
+  run('git', ['fetch', '-q', ...depth, repository, source], { cwd: dir });
   run('git', ['checkout', '-q', '--force', '--detach', 'FETCH_HEAD'], { cwd: dir });
   run('git', ['clean', '-fdxq', '-e', 'node_modules', '-e', '_build'], { cwd: dir });
   const sha = git(dir, 'rev-parse', '--short', 'HEAD');
@@ -253,12 +256,13 @@ function mystBinary() {
 
 // A MySTRA checkout or ref is bundled the way its release workflow does it:
 // `npm run bundle` writes the single-file plugin MyST loads.
-function resolvePlugin() {
+function resolvePlugin(sdk) {
   if (!options.mystra) return undefined;
   if (isHttpsUrl(options.mystra)) return { plugin: options.mystra, label: options.mystra };
   if (isFile(options.mystra)) return { plugin: resolve(options.mystra), label: resolve(options.mystra) };
   const source = materialize('mystra', options.mystra, refs.mystra.repository);
   ensureInstalled(source.dir);
+  run('npm', ['install', '--save-dev', '--save-exact', `@astra-spec/sdk@${sdk}`, '--no-audit', '--no-fund'], { cwd: source.dir });
   log('mystra: npm run bundle');
   run('npm', ['run', 'bundle'], { cwd: source.dir });
   const plugin = join(source.dir, 'dist/mystra.mjs');
@@ -268,15 +272,26 @@ function resolvePlugin() {
 
 function exportSite(theme, plugin) {
   const content = materialize('content', options.content, refs.content.repository);
-  // A local --content checkout is copied without .git, but ASTRA 0.1 resolves
-  // only tracked inputs: snapshot the copy into a throwaway repository.
+  // Snapshot local files on top of the source history so pins and generation
+  // commits remain readable. A plain directory starts its own snapshot.
   if (!existsSync(join(content.dir, '.git'))) {
-    run('git', ['init', '--quiet'], { cwd: content.dir });
+    const from = resolve(options.content);
+    if (existsSync(join(from, '.git'))) {
+      git(content.dir, 'clone', '--quiet', '--bare', '--shared', from, '.git');
+      git(content.dir, 'config', 'core.bare', 'false');
+    } else {
+      git(content.dir, 'init', '--quiet');
+    }
     run('git', ['-c', 'core.excludesFile=/dev/null', 'add', '--all'], { cwd: content.dir });
-    run('git', ['-c', 'user.name=ASTRA preview', '-c', 'user.email=preview@astra.invalid', '-c', 'commit.gpgSign=false', 'commit', '--quiet', '--message', 'Snapshot preview content'], {
+    run('git', ['-c', 'user.name=ASTRA preview', '-c', 'user.email=preview@astra.invalid', '-c', 'commit.gpgSign=false', 'commit', '--allow-empty', '--quiet', '--message', 'Snapshot preview content'], {
       cwd: content.dir,
       env: { GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z' },
     });
+  }
+  const patch = refs.content.manifestPatch;
+  if (patch && isFile(join(content.dir, 'astra.yaml')) && git(content.dir, 'hash-object', 'astra.yaml') === patch.blob) {
+    run('git', ['apply', join(here, patch.file)], { cwd: content.dir });
+    content.label += ` + ${patch.file}`;
   }
   const configPath = join(content.dir, 'myst.yml');
   if (!isFile(configPath)) throw new Error(`no myst.yml in ${rel(content.dir)}`);
@@ -387,7 +402,7 @@ const brandIntegrity = brandFingerprint(join(playground, 'package.json'));
 if (brandIntegrity !== brandFingerprint(join(theme.dir, 'packages/astra/package.json'))) {
   throw new Error('Paper and playground resolved different Lightcone CSS or fonts');
 }
-const plugin = resolvePlugin();
+const plugin = resolvePlugin(sdk);
 const content = exportSite(theme, plugin);
 const manifest = finalize({ ui, theme, content, brand, brandIntegrity });
 log('playground: building the same analysis and brand beside the paper');

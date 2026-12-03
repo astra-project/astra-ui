@@ -9,6 +9,7 @@ import {
   doiHref,
   evidencePage,
   recordKind,
+  resultStatus,
   universeTitles,
   findingEvidence,
   findingLiterature,
@@ -18,6 +19,13 @@ import {
   outputRelations,
 } from '../packages/react/dist/model/index.js';
 import { fixtureDocument } from './fixture.mjs';
+
+test('a once-built result named constructor has status only when the report includes it', () => {
+  const result = { ...fixtureDocument.results[0], id: 'constructor' };
+  assert.equal(resultStatus({ statuses: {} }, result), undefined);
+  const status = { state: 'missing', why: [], stale_inputs: [] };
+  assert.equal(resultStatus({ statuses: { constructor: status } }, result), status);
+});
 
 test('paper presentation data is derived from the SDK document and index', () => {
   const index = indexResolvedAnalysis(fixtureDocument);

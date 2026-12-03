@@ -141,8 +141,7 @@ const ExplorerBody = forwardRef<HTMLDivElement, Omit<InventoryProps, 'labels'>>(
   }
   const analysis = index.analysisByKey.get(analysisKey ?? internalAnalysisPath) ?? index.analysisByKey.get('');
   if (!analysis) throw new Error('Resolved report has no root analysis');
-  // Only the universes that evaluate the viewed analysis: a sub-analysis's own
-  // universe selects nothing its parent shows.
+  // A declaration at a commit has a separate root and universe selection.
   const universes = useMemo(() => analysisUniverses(index, analysis), [index, analysis]);
   const firstUniverse = universes[0]?.ref;
   const [internalUniverse, setInternalUniverse] = useState(defaultUniverseRef ?? firstUniverse);
