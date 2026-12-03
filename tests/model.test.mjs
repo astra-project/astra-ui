@@ -414,6 +414,54 @@ test('a switch binding with no case retains unavailable evidence and its evaluat
   assert.equal(groupFindingEvidence(links)[0].artifact, 'choice');
 });
 
+test('an unplanned output lists a decision referenced twice only once', () => {
+  const document = structuredClone(fixtureDocument),
+    summary = document.analyses[0].outputs[1];
+  // The report schema does not require unique decision refs.
+  summary.decisions = ['decisions.method', 'decisions.method'];
+  const relations = outputRelations(indexResolvedAnalysis(document), summary, 'universes.baseline');
+  assert.deepEqual(relations.decisions.map((link) => [link.ref, link.universeRef]), [['decisions.method', 'universes.baseline']]);
+});
+
+test('a link is pinned by an authored pin on its reference or the switch case it selects, not by a pin past its switch', () => {
+  const document = structuredClone(fixtureDocument),
+    root = document.analyses[0];
+  const output = (id, inputs) => ({ ref: `outputs.${id}`, type: 'data', format: 'txt', tags: [], decisions: [], inputs });
+  root.outputs.push(
+    output('plain', []),
+    output('compare', [{ entry: 'choice', target: 'switches.choice' }]),
+    output('compare_pinned', [{ entry: 'choice#alternate', target: 'switches.choice', universe: 'universes.alternate' }]),
+  );
+  root.switches = [
+    {
+      ref: 'switches.choice',
+      decision: 'decisions.method',
+      cases: {
+        fiducial: { entry: 'plain#baseline', target: 'outputs.plain', universe: 'universes.baseline' },
+        alternate: { entry: 'plain', target: 'outputs.plain' },
+      },
+    },
+  ];
+  const result = (id, universe, inputs) => ({ id, output: `outputs.${id.split('#')[0]}`, universe: `universes.${universe}`, places: [], inputs });
+  document.results.push(
+    result('plain#baseline', 'baseline', []),
+    result('plain#alternate', 'alternate', []),
+    result('compare#baseline', 'baseline', [{ entry: 'choice', result: 'plain#baseline' }]),
+    result('compare_pinned#alternate', 'alternate', [{ entry: 'choice#alternate', result: 'plain#alternate' }]),
+  );
+  const index = indexResolvedAnalysis(document);
+  const relations = (id, universe) => outputRelations(index, root.outputs.find((o) => o.ref === `outputs.${id}`), `universes.${universe}`);
+  const summary = (links) => links.map((link) => [link.ref, link.universeRef, Boolean(link.pinned)]);
+
+  // The selected case pins the upstream, in the reader's own universe; the
+  // switch's decision is selected before that pin applies.
+  assert.deepEqual(summary(relations('compare', 'baseline').inputs), [['outputs.plain', 'universes.baseline', true]]);
+  assert.deepEqual(summary(relations('compare', 'baseline').decisions), [['decisions.method', 'universes.baseline', false]]);
+  // A pin on the reference itself fixes the switch's selection too.
+  assert.deepEqual(summary(relations('compare_pinned', 'alternate').inputs), [['outputs.plain', 'universes.alternate', true]]);
+  assert.deepEqual(summary(relations('compare_pinned', 'alternate').decisions), [['decisions.method', 'universes.alternate', true]]);
+});
+
 test('a DOI written with its label and its resolver URL normalizes to one key', () => {
   assert.equal(doiHref('doi: https://doi.org/10.48550/arXiv.2404.03000 '), 'https://doi.org/10.48550/arxiv.2404.03000');
   assert.equal(doiHref(' DOI:10.1234/EXAMPLE'), 'https://doi.org/10.1234/example');
@@ -433,19 +481,31 @@ test('artifact evidence without binding information still names its output, not 
     { artifact: 'headline' },
     { artifact: 'nowhere' },
     { artifact: 'headline#alternate' },
+    { artifact: 'headline#baseline' },
+    { artifact: 'headline#unknown' },
     { doi: '10.9999/finding' },
   ];
   const index = indexResolvedAnalysis(document);
-  const links = findingEvidence(index, document.analyses[0].findings[0], 'universes.alternate');
+  const links = findingEvidence(index, document.analyses[0].findings[0], 'universes.baseline');
   assert.deepEqual(
-    links.map(({ evidence, output, result, universeRef }) => [evidence.artifact, output?.ref, result?.id, universeRef]),
+    links.map(({ evidence, output, result, universeRef, pinned }) => [
+      evidence.artifact,
+      output?.ref,
+      result?.id,
+      universeRef,
+      Boolean(pinned),
+    ]),
     [
-      // Shown with the viewed universe's result...
-      ['headline', 'outputs.headline', 'outputs.headline#alternate', 'universes.alternate'],
+      // Shown with the viewed universe's result, which it follows...
+      ['headline', 'outputs.headline', 'outputs.headline#baseline', 'universes.baseline', false],
       // ...kept, unresolved, when the address names no output...
-      ['nowhere', undefined, undefined, undefined],
-      // ...and never re-bound to the viewed universe when the address pins one.
-      ['headline#alternate', 'outputs.headline', undefined, undefined],
+      ['nowhere', undefined, undefined, undefined, false],
+      // ...and read in the universe its address pins, never the viewed one,
+      // even when the two coincide...
+      ['headline#alternate', 'outputs.headline', 'outputs.headline#alternate', 'universes.alternate', true],
+      ['headline#baseline', 'outputs.headline', 'outputs.headline#baseline', 'universes.baseline', true],
+      // ...or left unresolved when its root has no such universe.
+      ['headline#unknown', undefined, undefined, undefined, false],
     ],
   );
 });
@@ -469,6 +529,29 @@ test('the universes offered for an analysis are the ones that evaluate it', () =
   ]);
 });
 
+test('an analysis reads the universes of the root that declares it, not of another root at its revision', () => {
+  const document = structuredClone(fixtureDocument);
+  const commit = { id: 'abc123', repository: 'https://example.invalid/repo.git' };
+  // The SDK writes one analysis per folder and commit; a hand-written report
+  // may still declare the same revision twice.
+  const pinnedRoot = (key) => ({
+    ...structuredClone(document.analyses[1]),
+    key,
+    folder: '.',
+    commit,
+    outputs: [],
+    prior_insights: [],
+    universes: [{ ref: `${key}.universes.baseline`, selection: {}, tags: [] }],
+  });
+  document.analyses[0].declares = { ...document.analyses[0].declares, a: 'a', b: 'b' };
+  document.analyses.push(pinnedRoot('a'), pinnedRoot('b'));
+  const index = indexResolvedAnalysis(document);
+  const refs = (key) => analysisUniverses(index, index.analysisByKey.get(key)).map(({ ref }) => ref);
+  assert.deepEqual(refs('a'), ['a.universes.baseline']);
+  assert.deepEqual(refs('b'), ['b.universes.baseline']);
+  assert.deepEqual(refs(''), ['universes.baseline', 'universes.alternate']);
+});
+
 test('a back-reference to the parent does not make a sub-analysis its parent\'s ancestor', () => {
   const document = structuredClone(fixtureDocument);
   document.analyses[1].declares = { parent: '' };
@@ -486,6 +569,11 @@ test('a record kind comes from the declaring collection, or from every field its
   assert.equal(recordKind({ ref: 'inputs.raw', path: 'data/raw.fits', format: 'fits', tags: [] }), 'input');
   assert.equal(recordKind(fixtureDocument.analyses[0].outputs[0]), 'output');
   assert.equal(recordKind(fixtureDocument.analyses[0].decisions[0]), 'decision');
+  // ...and an open-schema output may carry an `options` array of its own.
+  assert.equal(
+    recordKind({ ref: 'outputs.x', type: 'figure', format: 'png', decisions: [], tags: [], options: ['dpi'] }),
+    'output',
+  );
   // With an index the collection decides, whatever the shape.
   assert.equal(recordKind({ ref: 'outputs.headline', path: 'x', tags: [] }, index), 'output');
 });

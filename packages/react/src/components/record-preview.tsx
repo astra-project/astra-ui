@@ -17,7 +17,8 @@ import { cn } from '../lib/cn.js';
 import { useLabels } from '../lib/labels.js';
 import { doiHref } from '../model/doi.js';
 import { analysisTitle, recordTitle, recordKind, recordId, isInsight, isOutput } from '../model/records.js';
-import { decisionInsights, outputResult, outputInputs, findingEvidence } from '../model/relations.js';
+import { decisionInsights, outputResult, outputInputs, findingEvidence, type FindingEvidenceLink } from '../model/relations.js';
+import { defaultUniverseRef } from '../model/universes.js';
 import { resultStatus } from '../model/output-status.js';
 import { Prose } from '../primitives/prose.js';
 import type { TextRenderer } from '../lib/prose.js';
@@ -352,17 +353,19 @@ function FindingPreview({
             <h4>{labels.preview.evidence}</h4>
             <ul className="astra-record-preview__evidence">
               {record.evidence.flatMap((evidence, indexInRecord) => {
-                const matched = links.filter((link) => link.evidence === evidence);
-                if (!matched.length && evidence.bindings !== undefined && !evidence.quote && !evidence.doi) return [];
-                if (!matched.length) matched.push({ evidence });
-                return matched.map(({ output, result: cited, universeRef: targetUniverse }, citationIndex) => {
+                // Evidence citing nothing here — DOI-only, or bound only in other
+                // universes — still has its quote and citation, but no result.
+                const cited = links.filter((link) => link.evidence === evidence);
+                const rows: (FindingEvidenceLink | undefined)[] = cited.length ? cited : evidence.quote || evidence.doi ? [undefined] : [];
+                return rows.map((link, citationIndex) => {
+                  const output = link?.output;
                   const artifact =
                     output && renderArtifact
                       ? renderArtifact(output, {
                           compact: true,
-                          result: cited,
-                          universeRef: targetUniverse,
-                          status: resultStatus(statusReport, cited),
+                          result: link.result,
+                          universeRef: link.universeRef,
+                          status: resultStatus(statusReport, link.result),
                         })
                       : null;
                   return (
@@ -371,13 +374,13 @@ function FindingPreview({
                       {output ? (
                         <RelatedRecord
                           record={output}
-                          universeRef={targetUniverse}
+                          universeRef={link.universeRef}
                           index={index}
                           detail={output.type}
                           onOpenRecord={onOpenRecord}
                           renderRecordReference={renderRecordReference}
                         />
-                      ) : evidence.artifact ? (
+                      ) : link && evidence.artifact ? (
                         <span className="astra-record-preview__relation-trigger" data-kind="output">
                           <KindGlyph className="astra-record-preview__relation-glyph" kind="output" />
                           <span className="astra-record-preview__relation-label">{evidence.artifact}</span>
@@ -705,7 +708,8 @@ export const RecordPreview = forwardRef<HTMLElement, RecordPreviewProps>(functio
   const shared: SharedPreviewProps = {
     document,
     index,
-    universeRef,
+    // Without a universe a record shows in the first that evaluates it, as in the inventory.
+    universeRef: universeRef ?? defaultUniverseRef(index, entry.analysis),
     statusReport,
     renderArtifact,
     renderText,

@@ -2,6 +2,7 @@ import type { AstraRecord } from '../model/records.js';
 import type { Analysis } from '@astra-spec/sdk/reports';
 import type { LinkedRecord } from '../model/relations.js';
 import { recordTitle, recordKind } from '../model/records.js';
+import { linkUniverseName } from '../model/universes.js';
 import type { RelationItem } from '../primitives/relation-list.js';
 import type { OpenRecordHandler } from '../lib/detail-stack.js';
 
@@ -32,28 +33,34 @@ export function relationItemForRecord(
   };
 }
 
-/** Builds relation-list items for linked records; unresolved links show their path. */
-export function relationItemsForLinks(links: LinkedRecord[], onOpen: OpenRecordHandler | undefined): RelationItem[] {
-  const contexts = new Map<string, Set<string | undefined>>();
-  for (const link of links) {
-    const values = contexts.get(link.ref) ?? new Set<string | undefined>();
-    values.add(link.universeRef);
-    contexts.set(link.ref, values);
-  }
+/**
+ * Builds relation-list items for linked records; unresolved links show their
+ * ref. A link names its universe where that says something — it pins one, or
+ * another link reads the same record in another — and when opened passes on
+ * its universe only as a pin, so an unpinned record follows the viewed one.
+ * `describe` adds a caller's own detail ahead of the universe.
+ */
+export function relationItemsForLinks(
+  links: LinkedRecord[],
+  onOpen: OpenRecordHandler | undefined,
+  describe?: (link: LinkedRecord) => string | undefined,
+): RelationItem[] {
+  const universes = new Map<string, Set<string | undefined>>();
+  for (const { ref, universeRef } of links) universes.set(ref, (universes.get(ref) ?? new Set()).add(universeRef));
   return links.map((link) => {
-    const { record, analysis } = link,
-      key = JSON.stringify([link.ref, link.universeRef]);
-    if (!record) return { key, label: link.ref, identifier: link.ref, detail: link.universeRef };
-    const qualified = (contexts.get(link.ref)?.size ?? 0) > 1 && link.universeRef !== undefined;
-    const title = recordTitle(record);
-    return relationItemForRecord(record, analysis, onOpen, {
+    const { record, analysis, pinned } = link;
+    const universe = linkUniverseName(link, (universes.get(link.ref)?.size ?? 0) > 1);
+    const key = JSON.stringify([link.ref, link.universeRef]);
+    const detail = [describe?.(link), universe].filter(Boolean).join(' · ') || undefined;
+    if (!record) return { key, label: link.ref, identifier: link.ref, detail };
+    return relationItemForRecord(record, analysis, undefined, {
       key,
-      detail: link.universeRef,
-      accessibleLabel: `View ${recordKind(record)}: ${title}${qualified ? ` (${link.universeRef})` : ''}`,
+      detail,
+      accessibleLabel: `View ${recordKind(record)}: ${recordTitle(record)}${universe ? ` (${universe})` : ''}`,
       onOpen:
         analysis && onOpen
           ? () => {
-              onOpen(record, analysis, link.universeRef);
+              onOpen(record, analysis, pinned ? link.universeRef : undefined);
             }
           : undefined,
     });

@@ -5,7 +5,11 @@ import type { Analysis, Decision, Input, Insight, Output } from '@astra-spec/sdk
 /** The records a detail can show; `model`'s `AstraRecord`, restated because `lib` cannot import `model`. */
 type AstraRecord = Input | Decision | Output | Insight;
 
-/** What a detail surface is showing: a record, or a paper (optionally focused on an insight). */
+/**
+ * What a detail surface is showing: a record, or a paper (optionally focused
+ * on an insight). A record's `universeRef` pins it to a universe; without one
+ * it follows the viewed universe.
+ */
 export type DetailEntry =
   | { kind: 'record'; ref: string; analysisKey: string; universeRef?: string | undefined }
   | { kind: 'paper'; doi: string; analysisKey: string; focusInsightRef?: string | undefined };
@@ -25,7 +29,13 @@ export function sameEntry(left: DetailEntry, right: DetailEntry): boolean {
     : left.doi === (right as Extract<DetailEntry, { kind: 'paper' }>).doi;
 }
 
-/** Opens a record, shown within the analysis that owns it; the shape every drill-down callback shares. */
+/**
+ * Opens a record, shown within the analysis that owns it; the shape every
+ * drill-down callback shares. `universeRef` pins it to a universe — an
+ * authored pin, a universe other than the one viewed, or the one a preview
+ * showed it in — and becomes the entry's `universeRef`. Absent, the record
+ * follows the viewed universe.
+ */
 export type OpenRecordHandler = (record: AstraRecord, analysis: Analysis, universeRef?: string) => void;
 
 export interface DetailStackOptions {

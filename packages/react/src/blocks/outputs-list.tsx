@@ -3,6 +3,7 @@ import { forwardRef, useId, type HTMLAttributes } from 'react';
 import { cn } from '../lib/cn.js';
 import { useLabels } from '../lib/labels.js';
 import { outputResult } from '../model/relations.js';
+import { defaultUniverseRef } from '../model/universes.js';
 import { resultStatus, type OutputContext } from '../model/output-status.js';
 import type { ArtifactRenderer } from '../components/artifact-preview.js';
 import { EmptyState } from '../primitives/record-list.js';
@@ -12,6 +13,7 @@ import { OutputEntry } from '../components/output-entry.js';
 export interface OutputsListProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   analysis: Analysis;
   index: ResolvedAnalysisIndex;
+  /** The universe outputs are shown in; by default the first that evaluates the analysis. */
   universeRef?: string | undefined;
   statusReport?: StatusReport | undefined;
   renderArtifact?: ArtifactRenderer | undefined;
@@ -96,9 +98,10 @@ export const OutputsList = forwardRef<HTMLDivElement, OutputsListProps>(function
   if (!analysis.outputs.length) {
     return <EmptyState data-slot="outputs-list" {...props} ref={ref} className={className}>{labels.empty.outputs}</EmptyState>;
   }
+  const viewed = universeRef ?? defaultUniverseRef(index, analysis);
   const context = (output: Output): OutputContext => {
-    const result = outputResult(index, output, universeRef);
-    return { result, universeRef, status: resultStatus(statusReport, result) };
+    const result = outputResult(index, output, viewed);
+    return { result, universeRef: viewed, status: resultStatus(statusReport, result) };
   };
   const open = (output: Output) => { onOpenRecord(output, analysis); };
   return (

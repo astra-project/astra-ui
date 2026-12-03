@@ -361,7 +361,8 @@ it('keeps a pinned upstream universe when drilling into its output and decision'
       onDetailChange={onDetailChange}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'View output: Headline result' }));
+  // A pinned upstream names its universe, visibly and to assistive technology.
+  fireEvent.click(screen.getByRole('button', { name: 'View output: Headline result (Alternate)' }));
   expect(screen.getByText('python alternative.py')).toBeTruthy();
   expect(onDetailChange).toHaveBeenLastCalledWith([
     { kind: 'record', ref: downstream.ref, analysisKey: '' },
@@ -412,7 +413,7 @@ it('renders every effective finding citation with its own result, status and dri
     />,
   );
   expect(
-    screen.getByRole('button', { name: 'View supporting result: Headline result (universes.baseline)' }),
+    screen.getByRole('button', { name: 'View supporting result: Headline result (Baseline)' }),
   ).toBeTruthy();
   expect(renderArtifact).toHaveBeenCalledWith(
     expect.objectContaining({ ref: 'outputs.headline' }),
@@ -422,7 +423,7 @@ it('renders every effective finding citation with its own result, status and dri
     }),
   );
   fireEvent.click(
-    screen.getByRole('button', { name: 'View supporting result: Headline result (universes.alternate)' }),
+    screen.getByRole('button', { name: 'View supporting result: Headline result (Alternate)' }),
   );
   expect(screen.getByText('python alternative.py')).toBeTruthy();
   expect(onDetailChange).toHaveBeenLastCalledWith([
@@ -521,4 +522,172 @@ it('starts a figure unzoomed when it is shown with another result', () => {
   expect(scale()).toContain('scale(1.25)');
   view.rerender(<Inventory {...props} universeRef="universes.alternate" />);
   expect(scale()).toContain('scale(1)');
+});
+
+/** The fixture with the root finding's evidence replaced. */
+function withEvidence(evidence: Insight['evidence']): { document: ResolvedAnalysis; finding: DetailEntry } {
+  const root = analysisAt(fixtureDocument);
+  const finding = { ...(root.findings[0] as Insight), evidence };
+  return {
+    document: { ...fixtureDocument, analyses: [{ ...root, findings: [finding] }, ...fixtureDocument.analyses.slice(1)] },
+    finding: { kind: 'record', ref: finding.ref, analysisKey: '' },
+  };
+}
+
+it('keeps a citation pinned to the viewed universe when the view moves', () => {
+  const { document, finding } = withEvidence([
+    {
+      artifact: 'headline#baseline',
+      cites: ['outputs.headline#baseline'],
+      bindings: [
+        {
+          universe: 'universes.baseline',
+          output: 'outputs.headline',
+          target_universe: 'universes.baseline',
+          result: 'outputs.headline#baseline',
+        },
+      ],
+    },
+  ]);
+  const onDetailChange = vi.fn();
+  const props = { document, detailMode: 'embedded' as const, defaultDetail: [finding], onDetailChange };
+  const view = render(<Inventory {...props} universeRef="universes.baseline" />);
+  fireEvent.click(screen.getByRole('button', { name: 'View supporting result: Headline result (Baseline)' }));
+  expect(onDetailChange).toHaveBeenLastCalledWith([finding, { ...headline, universeRef: 'universes.baseline' }]);
+  view.rerender(<Inventory {...props} universeRef="universes.alternate" />);
+  expect(screen.getByText('python plot.py')).toBeTruthy();
+});
+
+it('keeps an upstream pinned to the viewed universe, and what is opened from it, when the view moves', () => {
+  const root = analysisAt(fixtureDocument);
+  const downstream: Output = {
+    ref: 'outputs.downstream',
+    label: 'Downstream',
+    type: 'data',
+    format: 'json',
+    tags: [],
+    decisions: [],
+    inputs: [
+      { entry: 'headline', target: 'outputs.headline' },
+      { entry: 'headline#baseline', target: 'outputs.headline', universe: 'universes.baseline' },
+    ],
+  };
+  const document: ResolvedAnalysis = {
+    ...fixtureDocument,
+    analyses: [{ ...root, outputs: [...root.outputs, downstream] }, ...fixtureDocument.analyses.slice(1)],
+    results: [
+      ...fixtureDocument.results,
+      ...['baseline', 'alternate'].map((universe) => ({
+        id: `downstream#${universe}`,
+        output: downstream.ref,
+        universe: `universes.${universe}`,
+        places: [],
+        inputs: [
+          { entry: 'headline', result: `outputs.headline#${universe}` },
+          { entry: 'headline#baseline', result: 'outputs.headline#baseline' },
+        ],
+      })),
+    ],
+  };
+  const entry: DetailEntry = { kind: 'record', ref: downstream.ref, analysisKey: '' };
+  const onDetailChange = vi.fn();
+  const props = { document, detailMode: 'embedded' as const, defaultDetail: [entry], onDetailChange };
+  const view = render(<Inventory {...props} universeRef="universes.baseline" />);
+  // Both reads land on the baseline result: one row, pinned by the authored `#baseline`.
+  fireEvent.click(screen.getByRole('button', { name: 'View output: Headline result (Baseline)' }));
+  view.rerender(<Inventory {...props} universeRef="universes.alternate" />);
+  expect(screen.getByText('python plot.py')).toBeTruthy();
+  // A record opened from a pinned one keeps the pin.
+  fireEvent.click(screen.getByRole('button', { name: 'View decision: Method choice' }));
+  expect(screen.getByText('Selected').closest('li')?.textContent).toContain('Fiducial');
+  expect(onDetailChange).toHaveBeenLastCalledWith([
+    entry,
+    { ...headline, universeRef: 'universes.baseline' },
+    { ...method, universeRef: 'universes.baseline' },
+  ]);
+});
+
+it('shows and opens pinned evidence of a report without bindings in the universe it pins', () => {
+  const { document, finding } = withEvidence([{ artifact: 'headline#alternate' }]);
+  const renderArtifact = vi.fn((_: Output, context: { result?: { id: string } | undefined }) => (
+    <span>{context.result?.id}</span>
+  ));
+  render(
+    <Inventory
+      document={document}
+      universeRef="universes.baseline"
+      detailMode="embedded"
+      renderArtifact={renderArtifact}
+      defaultDetail={[finding]}
+    />,
+  );
+  expect(renderArtifact).toHaveBeenCalledWith(
+    expect.objectContaining({ ref: 'outputs.headline' }),
+    expect.objectContaining({ result: expect.objectContaining({ id: 'outputs.headline#alternate' }) }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'View supporting result: Headline result (Alternate)' }));
+  expect(screen.getByText('python alternative.py')).toBeTruthy();
+});
+
+it('names a universe only where it tells results apart or pins one', () => {
+  render(
+    <Inventory
+      document={fixtureDocument}
+      detailMode="embedded"
+      defaultDetail={[{ kind: 'record', ref: 'findings.headline_finding', analysisKey: '' }]}
+    />,
+  );
+  // One unpinned citation, read in the viewed universe: nothing to name.
+  fireEvent.click(screen.getByRole('button', { name: 'View supporting result: Headline result' }));
+  const decision = screen.getByRole('button', { name: 'View decision: Method choice' });
+  expect(decision.textContent).not.toMatch(/universe|Baseline/);
+});
+
+it('lists a decision an unplanned output references twice only once', () => {
+  const root = analysisAt(fixtureDocument);
+  const summary = { ...(root.outputs[1] as Output), decisions: ['decisions.method', 'decisions.method'] };
+  const document: ResolvedAnalysis = {
+    ...fixtureDocument,
+    analyses: [{ ...root, outputs: [root.outputs[0] as Output, summary] }, ...fixtureDocument.analyses.slice(1)],
+  };
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  render(<Inventory document={document} defaultDetail={[{ kind: 'record', ref: summary.ref, analysisKey: '' }]} />);
+  expect(screen.getAllByRole('button', { name: 'View decision: Method choice' })).toHaveLength(1);
+  expect(error).not.toHaveBeenCalled();
+  error.mockRestore();
+});
+
+it('restores the universe picked at the root after visiting a declaration at a commit', () => {
+  const root = analysisAt(fixtureDocument);
+  const previous = {
+    ...root,
+    key: 'previous',
+    commit: { id: 'abc123' },
+    declares: {},
+    inputs: [],
+    decisions: [],
+    outputs: [],
+    prior_insights: [],
+    findings: [],
+    universes: [{ ref: 'previous.universes.baseline', label: 'Previous baseline', selection: {}, tags: [] }],
+  };
+  const document: ResolvedAnalysis = {
+    ...fixtureDocument,
+    analyses: [
+      { ...root, declares: { ...root.declares, previous: 'previous' } },
+      ...fixtureDocument.analyses.slice(1),
+      previous,
+    ],
+  };
+  const onUniverseChange = vi.fn();
+  const props = { document, onUniverseChange };
+  const selected = () => (screen.getByRole('combobox', { name: 'Universe' }) as HTMLSelectElement).value;
+  const view = render(<Inventory {...props} analysisKey="" />);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Universe' }), { target: { value: 'universes.alternate' } });
+  view.rerender(<Inventory {...props} analysisKey="previous" />);
+  expect(selected()).toBe('previous.universes.baseline');
+  view.rerender(<Inventory {...props} analysisKey="" />);
+  expect(selected()).toBe('universes.alternate');
+  // Only the pick is reported; the fallback in the declaration is not a change.
+  expect(onUniverseChange.mock.calls).toEqual([['universes.alternate']]);
 });

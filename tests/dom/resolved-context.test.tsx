@@ -2,7 +2,13 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { indexResolvedAnalysis, type Output, type ResolvedAnalysis } from '@astra-spec/sdk/reports';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Inventory } from '../../packages/react/src/views/inventory.js';
+import { DecisionsList } from '../../packages/react/src/blocks/decisions-list.js';
+import { OutputsList } from '../../packages/react/src/blocks/outputs-list.js';
+import { FindingDetail } from '../../packages/react/src/components/finding-detail.js';
+import { RecordDialog } from '../../packages/react/src/components/record-dialog.js';
 import { RecordPreview } from '../../packages/react/src/components/record-preview.js';
+import { findingEvidence } from '../../packages/react/src/model/relations.js';
+import { DialogProvider } from '../../packages/react/src/primitives/dialog.js';
 import { fixtureDocument } from '../fixture.mjs';
 import { analysisAt } from '../helpers.js';
 afterEach(cleanup);
@@ -15,6 +21,10 @@ it('opens each option context when a result depends on two pins to the same outp
     format: 'json',
     tags: [],
     decisions: [],
+    inputs: [
+      { entry: 'baseline input', target: 'outputs.headline', universe: 'universes.baseline' },
+      { entry: 'alternate input', target: 'outputs.headline', universe: 'universes.alternate' },
+    ],
   };
   const document: ResolvedAnalysis = {
     ...fixtureDocument,
@@ -39,11 +49,17 @@ it('opens each option context when a result depends on two pins to the same outp
       defaultDetail={[{ kind: 'record', ref: compare.ref, analysisKey: '' }]}
     />,
   );
-  expect(screen.getByRole('button', { name: /^View decision: Method choice \(universes.baseline\)/ })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /^View decision: Method choice \(universes.alternate\)/ }));
+  // The two upstream rows read apart, by universe name.
+  const upstream = screen.getAllByRole('button', { name: /^View output: Headline result/ });
+  expect(upstream.map((row) => row.textContent)).toEqual([
+    expect.stringContaining('intermediate output · Baseline'),
+    expect.stringContaining('intermediate output · Alternate'),
+  ]);
+  expect(screen.getByRole('button', { name: /^View decision: Method choice \(Baseline\)/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^View decision: Method choice \(Alternate\)/ }));
   expect(screen.getByText('Selected').closest('li')?.textContent).toContain('Alternate');
   fireEvent.click(screen.getByRole('button', { name: 'Back to previous record' }));
-  fireEvent.click(screen.getByRole('button', { name: /^View decision: Method choice \(universes.baseline\)/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^View decision: Method choice \(Baseline\)/ }));
   expect(screen.getByText('Selected').closest('li')?.textContent).toContain('Fiducial');
   view.unmount();
 });
@@ -205,4 +221,92 @@ it('keeps a no-case switch binding visible as unavailable evidence', () => {
   );
   expect(screen.getByText('choice')).toBeTruthy();
   expect(renderArtifact).not.toHaveBeenCalled();
+});
+
+it('shows a block or component mounted without a universe in the first that evaluates its analysis', () => {
+  const root = analysisAt(fixtureDocument),
+    index = indexResolvedAnalysis(fixtureDocument),
+    open = () => undefined;
+  const renderArtifact = vi.fn((_: Output, context: { result?: { id: string } | undefined }) => (
+    <span>{context.result?.id}</span>
+  ));
+  render(
+    <>
+      <OutputsList analysis={root} index={index} renderArtifact={renderArtifact} onOpenRecord={open} />
+      <DecisionsList analysis={root} index={index} onOpenRecord={open} />
+    </>,
+  );
+  expect(screen.getByText('outputs.headline#baseline')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Method choice, selected option Fiducial' })).toBeTruthy();
+  cleanup();
+
+  render(
+    <DialogProvider mode="embedded">
+      <RecordDialog
+        entry={{ kind: 'record', ref: 'outputs.headline', analysisKey: '' }}
+        document={fixtureDocument}
+        index={index}
+        onClose={open}
+      />
+    </DialogProvider>,
+  );
+  expect(screen.getByText('python plot.py')).toBeTruthy();
+  cleanup();
+
+  const decision = root.decisions[0];
+  if (!decision) throw new Error('Decision missing');
+  render(<RecordPreview document={fixtureDocument} index={index} entry={{ kind: 'record', record: decision, analysis: root }} />);
+  expect(screen.getByText('Selected.').closest('li')?.textContent).toContain('Fiducial');
+});
+
+it('previews evidence bound only in other universes by its quote, without naming an output', () => {
+  const root = analysisAt(fixtureDocument),
+    base = root.findings[0];
+  if (!base) throw new Error('Finding missing');
+  const finding = {
+    ...base,
+    evidence: [
+      {
+        artifact: 'headline',
+        quote: { exact: 'The headline holds up.' },
+        cites: ['outputs.headline#alternate'],
+        bindings: [
+          {
+            universe: 'universes.alternate',
+            output: 'outputs.headline',
+            target_universe: 'universes.alternate',
+            result: 'outputs.headline#alternate',
+          },
+        ],
+      },
+    ],
+  };
+  const document: ResolvedAnalysis = {
+    ...fixtureDocument,
+    analyses: [{ ...root, findings: [finding] }, ...fixtureDocument.analyses.slice(1)],
+  };
+  const view = render(
+    <RecordPreview
+      document={document}
+      index={indexResolvedAnalysis(document)}
+      universeRef="universes.baseline"
+      entry={{ kind: 'record', record: finding, analysis: analysisAt(document) }}
+    />,
+  );
+  expect(screen.getByText('The headline holds up.')).toBeTruthy();
+  expect(view.container.querySelector('.astra-record-preview__relation-trigger')).toBeNull();
+});
+
+it('names an unresolved citation without an artifact address in words', () => {
+  const root = analysisAt(fixtureDocument),
+    base = root.findings[0];
+  if (!base) throw new Error('Finding missing');
+  const finding = { ...base, evidence: [{ bindings: [{ universe: 'universes.baseline' }] }] };
+  const document: ResolvedAnalysis = {
+    ...fixtureDocument,
+    analyses: [{ ...root, findings: [finding] }, ...fixtureDocument.analyses.slice(1)],
+  };
+  const index = indexResolvedAnalysis(document);
+  render(<FindingDetail record={finding} evidence={findingEvidence(index, finding, 'universes.baseline')} />);
+  expect(screen.getByText('Unresolved result')).toBeTruthy();
 });

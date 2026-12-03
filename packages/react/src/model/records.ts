@@ -1,4 +1,4 @@
-import type { Analysis, Decision, Input, Insight, Output, ResolvedAnalysisIndex, Universe } from '@astra-spec/sdk/reports';
+import { getSelectedOption, type Analysis, type Decision, type Input, type Insight, type Output, type ResolvedAnalysisIndex } from '@astra-spec/sdk/reports';
 import { locateRecord } from './locate-record.js';
 
 /** The report elements the UI shows as records. */
@@ -7,20 +7,19 @@ export type RecordKind = 'input' | 'decision' | 'output' | 'prior_insight' | 'fi
 
 /**
  * A record's kind. With an index it is the collection that declares the ref.
- * Without one it is read from the fields each element type requires: report
- * elements carry no kind of their own except insights, and the schema is open,
- * so a single extra field (an input's `format`, say) must not decide it.
+ * Without one it is read from the fields each element type requires, the
+ * element with the most of them first: report elements carry no kind of their
+ * own except insights, and the schema is open, so a single extra field (an
+ * input's `format`, an output's `options`) must not decide it.
  */
 export function recordKind(record: AstraRecord, index?: ResolvedAnalysisIndex): RecordKind {
   const located = index ? locateRecord(index, record.ref) : undefined;
   if (located) return located.kind;
   if (record.kind === 'prior_insight' || record.kind === 'finding') return record.kind;
-  if (Array.isArray(record.options)) return 'decision';
   if (typeof record.type === 'string' && typeof record.format === 'string' && Array.isArray(record.decisions)) {
     return 'output';
   }
-  if (typeof record.path === 'string') return 'input';
-  return 'decision';
+  return typeof record.path === 'string' && !Array.isArray(record.options) ? 'input' : 'decision';
 }
 
 /** A short display identifier; navigation always uses the complete ref. */
@@ -42,10 +41,10 @@ export function recordTitle(record: AstraRecord): string {
   return nonEmpty(record.label) ?? recordId(record);
 }
 
-/** The option `universe` selects for a decision; without a universe nothing is selected. */
-export function selectedOptionLabel(decision: Decision, universe?: Universe): string {
-  const selected = universe && Object.hasOwn(universe.selection, decision.ref) ? universe.selection[decision.ref] : undefined;
-  return decision.options.find(({ id }) => id === selected)?.label ?? selected ?? 'Not selected';
+/** The option `universeRef` selects for a decision, read through the SDK; without a selection nothing is. */
+export function selectedOptionLabel(index: ResolvedAnalysisIndex, decision: Decision, universeRef?: string): string {
+  const option = universeRef === undefined ? undefined : getSelectedOption(index, universeRef, decision.ref);
+  return option ? option.label ?? option.id : 'Not selected';
 }
 
 export function isInsight(record: AstraRecord | undefined): record is Insight {

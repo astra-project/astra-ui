@@ -4,6 +4,7 @@ import { doiHref } from '../model/doi.js';
 import { resultStatus } from '../model/output-status.js';
 import { evidencePage } from '../model/papers.js';
 import { recordTitle } from '../model/records.js';
+import { linkUniverseName } from '../model/universes.js';
 import {
   findingLiterature,
   groupFindingEvidence,
@@ -72,13 +73,21 @@ export const FindingDetail = forwardRef<HTMLDivElement, FindingDetailProps>(func
   // Labels only appear once a finding rests on more than one kind of result.
   const runs = [figures.length, tables.length, metrics.length, files.length + unresolved.length];
   const labelled = runs.filter(Boolean).length > 1;
+  // A pinned citation keeps its universe; any other follows the viewed one.
   const open = (group: ResolvedGroup) => () => {
-    onOpenRecord?.(group.output, group.analysis, group.universeRef);
+    onOpenRecord?.(group.output, group.analysis, group.pinned ? group.universeRef : undefined);
   };
   // Say what the result is to this finding; the card's own name would only
-  // say what kind of artifact it is.
-  const resultLabel = (group: ResolvedGroup) =>
-    `View supporting result: ${recordTitle(group.output)}${group.universeRef ? ` (${group.universeRef})` : ''}`;
+  // say what kind of artifact it is — and in which universe, where the
+  // citation pins one or the finding cites the same output in another.
+  const citedOutputs = resolved.map(({ output }) => output.ref);
+  const resultLabel = (group: ResolvedGroup) => {
+    const universe = linkUniverseName(
+      group,
+      citedOutputs.indexOf(group.output.ref) !== citedOutputs.lastIndexOf(group.output.ref),
+    );
+    return `View supporting result: ${recordTitle(group.output)}${universe ? ` (${universe})` : ''}`;
+  };
   return (
     <DetailLayout data-slot="finding-detail" {...props} ref={ref} layout="single" className={cn('astra-finding-detail', className)}>
       <DetailMain>
@@ -153,7 +162,7 @@ export const FindingDetail = forwardRef<HTMLDivElement, FindingDetailProps>(func
                     ))}
                     {unresolved.map((group) => (
                       <li key={group.key} className="astra-finding-detail__unresolved">
-                        {group.artifact ?? group.key}
+                        {group.artifact ?? 'Unresolved result'}
                       </li>
                     ))}
                   </ul>

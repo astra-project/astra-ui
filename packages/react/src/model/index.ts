@@ -16,7 +16,7 @@ export {
   outputRelations,
   outputResult,
 } from './relations.js';
-export { analysisUniverses, universeTitles } from './universes.js';
+export { analysisUniverses, defaultUniverseRef, universeTitles } from './universes.js';
 export type { FindingEvidenceGroup, FindingEvidenceLink, LinkedRecord, OutputRelations } from './relations.js';
 export {
   analysesForPaperView,

@@ -37,9 +37,15 @@ export interface InventoryProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ch
   document: ResolvedAnalysis;
   /** Pass a prebuilt index to share it with the host; otherwise one is derived from `document`. */
   index?: ResolvedAnalysisIndex | undefined;
-  /** Universe selection is client-side over the complete resolved report. */
+  /**
+   * The requested universe (controlled); selection is client-side over the
+   * complete resolved report. An analysis it does not evaluate — a declaration
+   * at a commit brings universes of its own — shows its first universe, and
+   * the request stands for when the view returns.
+   */
   universeRef?: string | undefined;
   defaultUniverseRef?: string | undefined;
+  /** The user picked a universe; a requested one an analysis cannot show is not reported as changed. */
   onUniverseChange?: ((ref: string) => void) | undefined;
   /** The SDK status report; statuses are looked up by the result each output is shown with. */
   statusReport?: StatusReport | undefined;
@@ -143,17 +149,15 @@ const ExplorerBody = forwardRef<HTMLDivElement, Omit<InventoryProps, 'labels'>>(
   if (!analysis) throw new Error('Resolved report has no root analysis');
   // A declaration at a commit has a separate root and universe selection.
   const universes = useMemo(() => analysisUniverses(index, analysis), [index, analysis]);
-  const firstUniverse = universes[0]?.ref;
-  const [internalUniverse, setInternalUniverse] = useState(defaultUniverseRef ?? firstUniverse);
-  const requestedUniverse = controlledUniverse ?? internalUniverse;
-  const universeRef = universes.some((candidate) => candidate.ref === requestedUniverse)
-    ? requestedUniverse
-    : firstUniverse;
-  const universe = universes.find((candidate) => candidate.ref === universeRef);
+  // The user's picks, latest first. The view shows the latest one this
+  // analysis can, so visiting a declaration at a commit (whose universes are
+  // its own) and coming back restores the root's choice.
+  const [picks, setPicks] = useState<readonly string[]>(defaultUniverseRef === undefined ? [] : [defaultUniverseRef]);
+  const universeRef = (controlledUniverse === undefined ? picks : [controlledUniverse])
+    .find((ref) => universes.some((candidate) => candidate.ref === ref)) ?? universes[0]?.ref;
   const universeNames = universeTitles(universes);
-  if (controlledUniverse === undefined && internalUniverse !== universeRef) setInternalUniverse(universeRef);
   const selectUniverse = (ref: string) => {
-    if (controlledUniverse === undefined) setInternalUniverse(ref);
+    if (controlledUniverse === undefined) setPicks((current) => [ref, ...current.filter((other) => other !== ref)]);
     onUniverseChange?.(ref);
   };
   const selectAnalysis = (path: string) => {
@@ -191,15 +195,11 @@ const ExplorerBody = forwardRef<HTMLDivElement, Omit<InventoryProps, 'labels'>>(
     if (next.length !== stack.stack.length) stack.set(next);
   }, [analysis.key, detail, document, index, paperMetadata, papers, stack]);
 
+  // Records opened from a list follow the viewed universe; drill-down keeps
+  // a link's pin (see `RecordDialog`), so the rest of the stack moves together
+  // when the universe changes.
   const openRecord = (record: AstraRecord, owner: Analysis) => {
     stack.openRecord(record, owner);
-  };
-  // Drill-down pins a record to the universe it was reached in only when that
-  // differs from the inventory's (a pinned evidence result, say). One reached
-  // in the viewed universe follows it, so the whole stack moves together when
-  // the universe changes instead of mixing old and new selections.
-  const pushRecord = (record: AstraRecord, owner: Analysis, target?: string) => {
-    stack.pushRecord(record, owner, target === universeRef ? undefined : target);
   };
 
   const sectionContent: Record<InventorySectionId, { count: number; content: ReactNode }> = {
@@ -221,7 +221,8 @@ const ExplorerBody = forwardRef<HTMLDivElement, Omit<InventoryProps, 'labels'>>(
       content: (
         <DecisionsList
           analysis={analysis}
-          universe={universe}
+          index={index}
+          universeRef={universeRef}
           tagLabels={decisionTagLabels}
           onOpenRecord={openRecord}
         />
@@ -313,7 +314,7 @@ const ExplorerBody = forwardRef<HTMLDivElement, Omit<InventoryProps, 'labels'>>(
             onOpenPaperFile={onOpenPaperFile}
             onOpenArtifact={onOpenArtifact}
             onFetchPaper={onFetchPaper}
-            onOpenRecord={pushRecord}
+            onOpenRecord={stack.pushRecord}
             onOpenPaper={stack.pushPaper}
             onBack={stack.previous ? stack.back : undefined}
             onClose={stack.close}

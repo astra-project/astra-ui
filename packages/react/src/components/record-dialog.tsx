@@ -1,6 +1,5 @@
 import { resultStatus, type OutputContext } from '../model/output-status.js';
 import { getSelectedOption } from '@astra-spec/sdk/reports';
-import type { AstraRecord } from '../model/records.js';
 import type {
   ResolvedAnalysisIndex,
   ResolvedAnalysis,
@@ -15,13 +14,14 @@ import { locateRecord } from '../model/locate-record.js';
 import { findPaper, paperForDoi, paperMetadataFor, type InventoryPaper, type InventoryPaperMetadataMap } from '../model/papers.js';
 import { isInsight, isVisualOutput, recordTitle } from '../model/records.js';
 import { decisionInsights, findingEvidence, informedDecisions, outputRelations, outputResult } from '../model/relations.js';
+import { defaultUniverseRef } from '../model/universes.js';
 import { useLabels } from '../lib/labels.js';
 import type { ArtifactRenderer } from './artifact-preview.js';
 import { DetailDialog, type DetailDialogProps, type DialogLayout } from '../primitives/dialog.js';
 import type { SurfaceKind } from '../model/kind.js';
 import type { TextRenderer } from '../lib/prose.js';
 import { DecisionDetail } from './decision-detail.js';
-import type { DetailEntry } from '../lib/detail-stack.js';
+import type { DetailEntry, OpenRecordHandler } from '../lib/detail-stack.js';
 import { FindingDetail } from './finding-detail.js';
 import { InputDetail } from './input-detail.js';
 import { InsightDetail } from './insight-detail.js';
@@ -35,6 +35,10 @@ export interface RecordDialogProps extends Pick<DetailDialogProps, 'mode' | 'bac
   entry: DetailEntry;
   document: ResolvedAnalysis;
   index: ResolvedAnalysisIndex;
+  /**
+   * The universe being viewed. A record entry pinned to another shows that one
+   * instead; without either, the first that evaluates the entry's analysis.
+   */
   universeRef?: string | undefined;
   statusReport?: StatusReport | undefined;
   /** Papers in scope, from `collectInventoryPapers()`; needed for paper entries and insight sources. */
@@ -50,8 +54,13 @@ export interface RecordDialogProps extends Pick<DetailDialogProps, 'mode' | 'bac
   onOpenPaperFile?: OpenPaperFileHandler | undefined;
   onOpenArtifact?: OpenArtifactHandler | undefined;
   onFetchPaper?: ((doi: string) => void) | undefined;
-  /** Navigation to another record from within the detail (drill-down). */
-  onOpenRecord?: ((record: AstraRecord, analysis: Analysis, universeRef?: string) => void) | undefined;
+  /**
+   * Navigation to another record from within the detail (drill-down). Its
+   * `universeRef` is a pin: a pinned link's universe, or else this entry's own
+   * pin, which every record opened from a pinned entry keeps. Absent, the
+   * record follows the viewed universe.
+   */
+  onOpenRecord?: OpenRecordHandler | undefined;
   onOpenPaper?: ((doi: string, analysis: Analysis, focusInsightRef?: string) => void) | undefined;
   /** Body rendered (inside the dialog shell) when the entry no longer resolves, e.g. after a document refresh; nothing renders without it. */
   fallback?: ReactNode | undefined;
@@ -93,8 +102,9 @@ export function RecordDialog({
   ...dialog
 }: RecordDialogProps) {
   const labels = useLabels();
-  const universeRef = entry.kind === 'record' ? entry.universeRef ?? parentUniverseRef : parentUniverseRef;
   const analysis = index.analysisByKey.get(entry.analysisKey);
+  const pin = entry.kind === 'record' ? entry.universeRef : undefined;
+  const universeRef = pin ?? parentUniverseRef ?? (analysis && defaultUniverseRef(index, analysis));
   const located = entry.kind === 'record' ? locateRecord(index, entry.ref) : undefined;
   // Papers are looked up in the host's list first, then derived for the
   // entry's own analysis: a record reached by drill-down may cite a paper the
@@ -107,9 +117,12 @@ export function RecordDialog({
   const status = resultStatus(statusReport, result);
   const [expanded, setExpanded] = useOutputExpanded(output ?? PLACEHOLDER_OUTPUT, undefined, result?.id);
 
+  const openRecord: OpenRecordHandler | undefined = onOpenRecord && ((record, owner, universe) => {
+    onOpenRecord(record, owner, universe ?? pin);
+  });
   const openByRef = (ref: string) => {
     const target = locateRecord(index, ref);
-    if (target) onOpenRecord?.(target.record, target.analysis, universeRef);
+    if (target) openRecord?.(target.record, target.analysis);
   };
   const openInsight = (insight: Insight) => { openByRef(insight.ref); };
   const openDecision = (decision: Decision) => { openByRef(decision.ref); };
@@ -167,7 +180,7 @@ export function RecordDialog({
               renderProvenance={renderProvenance}
               renderCodeLink={renderCodeLink}
               renderText={renderText}
-              onOpenRecord={onOpenRecord}
+              onOpenRecord={openRecord}
               expanded={expanded}
               onExpandedChange={setExpanded}
             />
@@ -214,7 +227,7 @@ export function RecordDialog({
               statusReport={statusReport}
               renderText={renderText}
               renderArtifact={renderArtifact}
-              onOpenRecord={onOpenRecord}
+              onOpenRecord={openRecord}
             />
           ),
         };

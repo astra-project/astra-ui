@@ -3,7 +3,7 @@ import type { OutputContext } from '../model/output-status.js';
 import type { Output, Result, Status } from '@astra-spec/sdk/reports';
 import { forwardRef, useCallback, useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
 import type { OutputRelations } from '../model/relations.js';
-import { isVisualOutput, recordTitle } from '../model/records.js';
+import { isOutput, isVisualOutput, recordTitle } from '../model/records.js';
 import { cn } from '../lib/cn.js';
 import { useLabels } from '../lib/labels.js';
 import { ArtifactPreview, type ArtifactRenderer } from './artifact-preview.js';
@@ -12,6 +12,7 @@ import { Prose } from '../primitives/prose.js';
 import type { TextRenderer } from '../lib/prose.js';
 import { RelationList } from '../primitives/relation-list.js';
 import { relationItemsForLinks } from './relation-items.js';
+import { linkUniverseName } from '../model/universes.js';
 import { FigureZoom } from './figure-zoom.js';
 import type { OpenRecordHandler } from '../lib/detail-stack.js';
 
@@ -83,16 +84,17 @@ export interface OutputDetailProps extends Omit<HTMLAttributes<HTMLDivElement>, 
 
 /**
  * One decision per row. A decision the output declares reads plainly; one it
- * inherits says which upstream output carries it, so a list that mixes the two
- * still shows where each came from.
+ * inherits says which upstream output carries it — and from which universe,
+ * when that output is pinned to one — so a list that mixes the two still shows
+ * where each came from.
  */
 function decisionDependencyItems(relations: OutputRelations, onOpenRecord: OpenRecordHandler | undefined) {
   return relationItemsForLinks(relations.decisions, onOpenRecord).map((item, index) => {
-    const via = relations.decisions[index]?.via;
-    const origins = via?.map(
-      ({ record, ref, universeRef }) =>
-        `${record ? recordTitle(record) : ref}${universeRef ? ` (${universeRef})` : ''}`,
-    );
+    const origins = relations.decisions[index]?.via?.map((via) => {
+      const title = via.record ? recordTitle(via.record) : via.ref;
+      const universe = linkUniverseName(via);
+      return universe ? `${title} (${universe})` : title;
+    });
     if (!origins?.length) return item;
     const detail = `via ${origins.join(', ')}`;
     return {
@@ -213,8 +215,8 @@ export const OutputDetail = forwardRef<HTMLDivElement, OutputDetailProps>(functi
       <RelationList
         className="astra-detail__relations"
         title={result ? 'Inputs and upstream outputs' : 'Declared dependencies'}
-        items={relationItemsForLinks(relations.inputs, onOpenRecord).map((item) =>
-          item.kind === 'output' ? { ...item, detail: 'intermediate output' } : item,
+        items={relationItemsForLinks(relations.inputs, onOpenRecord, ({ record }) =>
+          isOutput(record) ? 'intermediate output' : undefined,
         )}
         empty="No upstream dependencies are declared for this output."
       />
