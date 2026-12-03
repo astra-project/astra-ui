@@ -302,14 +302,19 @@ export const OutputDetail = forwardRef<HTMLDivElement, OutputDetailProps>(functi
   );
 });
 
-/** Open an output's artifact in the host: the result, universe and status say which bytes. */
+/**
+ * Open an output's artifact in the host: the result, universe and status say
+ * which bytes. Offered only for a result whose status reports its bytes
+ * present: without a status (Inventory's and RecordDialog's `statusReport`),
+ * nothing says there is a file to open.
+ */
 export type OpenArtifactHandler = (output: Output, context: OutputContext) => void | Promise<void>;
 
 export interface OutputDialogActionsProps {
   record: Output;
-  /** The result shown; without one there is no artifact to open. */
+  /** The result shown, passed on to the host. */
   result?: Result | undefined;
-  /** Its status; when the recorded bytes are absent there is nothing to open. */
+  /** Its status: there is an artifact to open only when it reports the bytes present. */
   status?: Status | undefined;
   universeRef?: string | undefined;
   onOpenArtifact?: OpenArtifactHandler | undefined;
@@ -329,10 +334,9 @@ export function OutputDialogActions({
 }: OutputDialogActionsProps) {
   const labels = useLabels();
   const canExpand = output.type === 'table';
-  const canOpen = Boolean(onOpenArtifact && result && status?.bytes?.state !== 'absent');
   return (
     <>
-      {canOpen && onOpenArtifact ? (
+      {onOpenArtifact && status?.bytes?.state === 'present' ? (
         <DialogAction onClick={() => { void onOpenArtifact(output, { result, status, universeRef }); }}>
           <span aria-hidden="true">↗</span>
           <span>{labels.actions.openArtifact}</span>

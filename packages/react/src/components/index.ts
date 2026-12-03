@@ -1,6 +1,6 @@
 /** ASTRA-aware components: one detail body and dialog per record kind, papers and their PDF reader, compact previews, and the RecordDialog router. */
 export { OutputDetail, OutputDialogActions, OutputPreview } from './output-detail.js';
-export type { OutputDetailProps, OutputDialogActionsProps, OutputPreviewProps } from './output-detail.js';
+export type { OpenArtifactHandler, OutputDetailProps, OutputDialogActionsProps, OutputPreviewProps } from './output-detail.js';
 export { OutputDialog } from './output-dialog.js';
 export type { OutputDialogProps } from './output-dialog.js';
 export { DecisionDetail, DecisionDialog } from './decision-detail.js';

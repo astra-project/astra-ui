@@ -2,6 +2,7 @@ import { analysisAt } from '../helpers.js';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ResolvedAnalysis, Insight, Output, Status, StatusReport } from '@astra-spec/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { OpenArtifactHandler } from '../../packages/react/src/components/index.js';
 import type { DetailEntry } from '../../packages/react/src/lib/index.js';
 import { Inventory } from '../../packages/react/src/views/index.js';
 import { fixtureDocument as untypedFixture, fixtureStatus } from '../fixture.mjs';
@@ -433,7 +434,7 @@ it('renders every effective finding citation with its own result, status and dri
 });
 
 it('opens the artifact of the result shown, and offers nothing whose recorded bytes are absent', () => {
-  const onOpenArtifact = vi.fn();
+  const onOpenArtifact = vi.fn<OpenArtifactHandler>();
   const props = { document: fixtureDocument, statusReport: fixtureStatus, onOpenArtifact, defaultDetail: [headline] };
   const view = render(<Inventory {...props} universeRef="universes.baseline" />);
   fireEvent.click(screen.getByRole('button', { name: 'Open artifact' }));
@@ -447,6 +448,9 @@ it('opens the artifact of the result shown, and offers nothing whose recorded by
     }),
   );
   view.rerender(<Inventory {...props} universeRef="universes.alternate" />);
+  expect(screen.queryByRole('button', { name: 'Open artifact' })).toBeNull();
+  // Without a status report nothing says the bytes exist, so nothing is offered.
+  view.rerender(<Inventory {...props} statusReport={undefined} universeRef="universes.baseline" />);
   expect(screen.queryByRole('button', { name: 'Open artifact' })).toBeNull();
 });
 
