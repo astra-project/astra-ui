@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url);
@@ -44,6 +45,30 @@ function ruleBody(css, marker) {
 const tokenValues = (body) => new Map([...body.matchAll(/^\s*(--astra-[a-z0-9-]+):\s*([^;]+);/gm)]
   .map(([, name, value]) => [name, value.trim()]));
 
+// The brand primitives the token defaults compose, as the installed @astra-spec/brand declares them.
+async function brandTokens() {
+  const require = createRequire(new URL('package.json', packageRoot));
+  const sheets = await Promise.all(['@astra-spec/brand/colors.css', '@astra-spec/brand/fonts.css']
+    .map((id) => readFile(require.resolve(id), 'utf8')));
+  return tokenValues(sheets.join('\n'));
+}
+
+// Resolve a token value to #rrggbb through var() references and sRGB color-mix().
+function resolveColor(value, scope) {
+  const reference = value.match(/^var\((--astra-[a-z0-9-]+)\)$/);
+  if (reference) {
+    assert.ok(scope.has(reference[1]), `${reference[1]} is not declared`);
+    return resolveColor(scope.get(reference[1]), scope);
+  }
+  const mix = value.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+(?:\.\d+)?)%,\s*(.+)\)$/);
+  if (!mix) return value;
+  const [first, second] = [mix[1], mix[3]].map((color) => resolveColor(color, scope).slice(1).match(/../g)
+    .map((channel) => Number.parseInt(channel, 16)));
+  const weight = Number(mix[2]) / 100;
+  return `#${first.map((channel, index) => Math.round(channel * weight + second[index] * (1 - weight))
+    .toString(16).padStart(2, '0')).join('')}`;
+}
+
 function relativeLuminance(hex) {
   assert.match(hex, /^#[0-9a-f]{6}$/i, `${hex} is not a six-digit sRGB colour`);
   const [red, green, blue] = hex.slice(1).match(/../g)
@@ -71,10 +96,11 @@ test('the package declares its host peers and presentation dependencies explicit
   assert.equal(manifest.peerDependencies.react, '>=18 <20');
   assert.equal(manifest.peerDependencies['react-dom'], '>=18 <20');
   assert.deepEqual(manifest.dependencies, {
+    '@astra-spec/brand': '^0.1.0',
     '@floating-ui/react': '^0.27.20',
     katex: '^0.16.47',
     'react-zoom-pan-pinch': '^4.2.0',
-  }, 'Floating UI positions previews, KaTeX typesets math, and react-zoom-pan-pinch handles figure gestures');
+  }, 'The ASTRA brand supplies the default palette and faces, Floating UI positions previews, KaTeX typesets math, and react-zoom-pan-pinch handles figure gestures');
   assert.equal(manifest.scripts.prepack, 'npm run build');
   assert.ok(manifest.files.includes('LICENSE'));
   assert.ok(manifest.files.includes('src'), 'source ships for go-to-definition');
@@ -201,7 +227,10 @@ test('every token the styles and playground consume is declared with a default',
     'playground tokens without a default in tokens.css'
   );
   const consumedByTokens = new Set([...stripComments(tokens).matchAll(/var\((--astra-[a-z0-9-]+)/g)].map(([, name]) => name));
-  assert.deepEqual([...consumedByTokens].filter((name) => !declared.has(name)), [], 'tokens.css composes only ASTRA role tokens it declares');
+  const brand = await brandTokens();
+  assert.deepEqual([...consumedByTokens].filter((name) => !declared.has(name) && !brand.has(name)), [],
+    'tokens.css composes only the role tokens it declares and the primitives @astra-spec/brand declares');
+  assert.doesNotMatch(css, /--astra-brand-/, 'components consume role tokens, never brand primitives');
   const unused = [...declared].filter((name) => !consumed.has(name) && !consumedByTokens.has(name) && !source.includes(`'${name}'`));
   assert.deepEqual(unused, [], 'tokens declared in tokens.css that nothing consumes');
   assert.doesNotMatch(css, /--astra-(ink|canvas|panel|raised|rule|muted|label|serif)\b/, 'components consume role names only');
@@ -213,10 +242,12 @@ test('subtle text meets WCAG AA against the built-in canvas and surface', async 
     ['light', tokenValues(ruleBody(css, ':where(.astra-ui) {'))],
     ['dark', tokenValues(ruleBody(css, ':where(.astra-ui[data-astra-color-scheme="dark"])'))],
   ];
+  const brand = await brandTokens();
   for (const [scheme, values] of schemes) {
-    const foreground = values.get('--astra-color-text-subtle');
+    const scope = new Map([...brand, ...values]);
+    const foreground = resolveColor(values.get('--astra-color-text-subtle'), scope);
     for (const backgroundToken of ['--astra-color-canvas', '--astra-color-surface']) {
-      const background = values.get(backgroundToken);
+      const background = resolveColor(values.get(backgroundToken), scope);
       const ratio = contrastRatio(foreground, background);
       assert.ok(ratio >= 4.5, `${scheme} text-subtle on ${backgroundToken} is ${ratio.toFixed(2)}:1; expected at least 4.5:1`);
     }

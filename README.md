@@ -32,9 +32,11 @@ retain control of loading, files, network requests, routing, and state.
 - **Host-controlled integration.** Render callbacks and events connect artifact
   decoding, paper content, navigation, and application state without hiding I/O
   inside the component library.
-- **Neutral and themeable without lock-in.** Role-based `--astra-*` tokens,
-  standalone light and dark defaults, cascade layers, and stable `data-*` hooks
-  let hosts apply a separate brand without coupling it to the components.
+- **Branded by default, themeable without lock-in.** The defaults are the
+  ASTRA brand from [`@astra-spec/brand`](https://www.npmjs.com/package/@astra-spec/brand).
+  Role-based `--astra-*` tokens, light and dark defaults, cascade layers, and
+  stable `data-*` hooks let hosts apply another brand without coupling it to the
+  components.
 - **Typed and tested.** ESM subpath exports include TypeScript declarations and
   are checked with React 18 and React 19 typings, SSR tests, DOM interaction
   tests, and package contract tests.
@@ -150,10 +152,10 @@ body font in every context. A glyph's own kind selects its symbol and colour,
 including when it is nested inside a record of another kind. Compact labels
 and detail titles use their own UI roles.
 
-Import `@lightcone-research/brand/adapters/astra.css` for the common Lightcone
-appearance. The brand package owns serif fonts, the monospace stack,
-colours and branded type values. Applications should not redefine those values
-or reproduce component rules. Geometry uses CSS pixels so an application's root
+The default appearance is the ASTRA brand: `tokens.css` imports the colours and
+typefaces of `@astra-spec/brand` into the tokens layer, and the role tokens
+build on them, so the bundled stylesheet needs nothing else. An application
+restyles by overriding role tokens; it should not reproduce component rules. Geometry uses CSS pixels so an application's root
 font size cannot silently rescale a component; browser zoom remains available.
 
 When an application has global element rules, also import

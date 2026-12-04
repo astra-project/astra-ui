@@ -131,7 +131,9 @@ mapping is not one-to-one with sources (see the README table). Rules live in
 so unlayered host CSS wins at any specificity. Components consume only role-named tokens
 (`--astra-color-*`, `--astra-font-*`, `--astra-radius-*`, `--astra-space-*`) declared with light and
 dark defaults in `styles/tokens.css`; a theme is a set of overrides on `.astra-ui`, and dark mode is
-`data-astra-color-scheme="dark"`. The bundles nest
+`data-astra-color-scheme="dark"`. The defaults are the ASTRA brand: `tokens.css` imports
+`@astra-spec/brand`'s colours and fonts into `astra.tokens` and composes its `--astra-brand-*`
+primitives; component sheets never reference those primitives directly. The bundles nest
 (`primitives.css` ⊂ `components.css` ⊂ `blocks.css` ⊂ `views.css` = `styles.css`) and **their import
 order is part of the cascade**. Browser floor: Chrome 111, Safari 16.2, Firefox 113.
 
@@ -146,7 +148,7 @@ scheme attribute. Its unbranded mode sets only `data-astra-color-scheme`.
 working around one. It checks that:
 
 - layers never import upwards, and `src/` contains no resolver/session/host code; `katex` is
-  imported exactly once, by `primitives/prose.tsx`, and is the package's only dependency;
+  imported exactly once, by `primitives/prose.tsx`, and the dependency list is asserted;
 - the exported names of every layer match `tests/exports.snapshot.json` — update that file
   deliberately in the same commit as an API change;
 - `package.json` exports, `files` (which ships `src`), and the pinned peer ranges
