@@ -1,6 +1,7 @@
-import type { ResolvedAnalysisNode, ResolvedDecision } from '@astra-spec/sdk';
+import type { Analysis, Decision, ResolvedAnalysisIndex } from '@astra-spec/sdk/reports';
 import { forwardRef, useState, type HTMLAttributes } from 'react';
 import { countLabel, decisionTagLabel, recordTitle, selectedOptionLabel } from '../model/records.js';
+import { defaultUniverseRef } from '../model/universes.js';
 import { useLabels } from '../lib/labels.js';
 import { EmptyState, RecordIdentity, RecordList } from '../primitives/record-list.js';
 import { InventoryRecords } from './section.js';
@@ -8,19 +9,24 @@ import { InventoryRecords } from './section.js';
 export const ALL_TAGS = 'all';
 
 export interface DecisionsListProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-  analysis: ResolvedAnalysisNode;
+  analysis: Analysis;
+  index: ResolvedAnalysisIndex;
+  /** The universe whose selections are shown; by default the first that evaluates the analysis. */
+  universeRef?: string | undefined;
   /** Display names for decision tags. */
   tagLabels?: Readonly<Record<string, string>> | undefined;
   /** Active tag filter (controlled); `'all'` shows every decision. */
   tagFilter?: string | undefined;
   defaultTagFilter?: string | undefined;
   onTagFilterChange?: ((tag: string) => void) | undefined;
-  onOpenRecord: (decision: ResolvedDecision, analysis: ResolvedAnalysisNode) => void;
+  onOpenRecord: (decision: Decision, analysis: Analysis) => void;
 }
 
 /** Decisions with a tag filter and the selected option of each. */
 export const DecisionsList = forwardRef<HTMLDivElement, DecisionsListProps>(function DecisionsList({
   analysis,
+  index,
+  universeRef,
   tagLabels = {},
   tagFilter: controlledFilter,
   defaultTagFilter = ALL_TAGS,
@@ -31,9 +37,9 @@ export const DecisionsList = forwardRef<HTMLDivElement, DecisionsListProps>(func
 }, ref) {
   const labels = useLabels();
   const [internalFilter, setInternalFilter] = useState(defaultTagFilter);
-  const [lastAnalysis, setLastAnalysis] = useState(analysis.canonicalPath);
-  if (lastAnalysis !== analysis.canonicalPath) {
-    setLastAnalysis(analysis.canonicalPath);
+  const [lastAnalysis, setLastAnalysis] = useState(analysis.key);
+  if (lastAnalysis !== analysis.key) {
+    setLastAnalysis(analysis.key);
     setInternalFilter(defaultTagFilter);
   }
   const tagFilter = controlledFilter ?? internalFilter;
@@ -46,6 +52,7 @@ export const DecisionsList = forwardRef<HTMLDivElement, DecisionsListProps>(func
   const tags = [...new Set(records.flatMap((record) => record.tags ?? []))];
   const counts = new Map<string, number>();
   for (const record of records) for (const tag of record.tags ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  const viewed = universeRef ?? defaultUniverseRef(index, analysis);
   const visibleRecords = tagFilter === ALL_TAGS
     ? records
     : records.filter((record) => record.tags?.includes(tagFilter));
@@ -89,21 +96,24 @@ export const DecisionsList = forwardRef<HTMLDivElement, DecisionsListProps>(func
           { label: 'Tag', className: 'astra-record-list__secondary' },
           { className: 'astra-record-list__arrow' },
         ]}
-        rows={visibleRecords.map((record) => ({
-          key: record.canonicalPath,
-          accessibleLabel: `${recordTitle(record)}, selected option ${selectedOptionLabel(record)}`,
-          onOpen: () => { onOpenRecord(record, analysis); },
-          cells: [
-            <RecordIdentity kind="decision" title={recordTitle(record)} />,
-            <span className="astra-record-list__selected">{selectedOptionLabel(record)}</span>,
-            record.tags?.[0] ? (
-              <span className="astra-record-list__tag">
-                {decisionTagLabel(record.tags[0], tagLabels)}
-              </span>
-            ) : null,
-            <span aria-hidden="true">→</span>,
-          ],
-        }))}
+        rows={visibleRecords.map((record) => {
+          const selected = selectedOptionLabel(index, record, viewed);
+          return {
+            key: record.ref,
+            accessibleLabel: `${recordTitle(record)}, selected option ${selected}`,
+            onOpen: () => { onOpenRecord(record, analysis); },
+            cells: [
+              <RecordIdentity kind="decision" title={recordTitle(record)} />,
+              <span className="astra-record-list__selected">{selected}</span>,
+              record.tags?.[0] ? (
+                <span className="astra-record-list__tag">
+                  {decisionTagLabel(record.tags[0], tagLabels)}
+                </span>
+              ) : null,
+              <span aria-hidden="true">→</span>,
+            ],
+          };
+        })}
       />
     </InventoryRecords>
   );
