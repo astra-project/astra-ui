@@ -130,8 +130,10 @@ mapping is not one-to-one with sources (see the README table). Rules live in
 `@layer astra.tokens, astra.base, astra.components, astra.views` and are scoped `:where(.astra-ui)`,
 so unlayered host CSS wins at any specificity. Components consume only role-named tokens
 (`--astra-color-*`, `--astra-font-*`, `--astra-radius-*`, `--astra-space-*`) declared with light and
-dark defaults in `styles/tokens.css`; a theme is a set of overrides on `.astra-ui`, and dark mode is
-`data-astra-color-scheme="dark"`. The defaults are the ASTRA brand: `tokens.css` imports
+dark defaults in `styles/tokens.css` on the document root, so islands and portals inherit them; a
+theme is a set of overrides on `:root` or one island. The page is dark when the root has the `dark`
+class or `data-astra-color-scheme="dark"`; the attribute on an `.astra-ui` root gives that island its
+own palette. The defaults are the ASTRA brand: `tokens.css` imports
 `@astra-spec/brand`'s colours and fonts into `astra.tokens` and composes its `--astra-brand-*`
 primitives; component sheets never reference those primitives directly. The bundles nest
 (`primitives.css` ⊂ `components.css` ⊂ `blocks.css` ⊂ `views.css` = `styles.css`) and **their import

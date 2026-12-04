@@ -239,8 +239,8 @@ test('every token the styles and playground consume is declared with a default',
 test('subtle text meets WCAG AA against the built-in canvas and surface', async () => {
   const css = await readFile(new URL('tokens.css', stylesDirectory), 'utf8');
   const schemes = [
-    ['light', tokenValues(ruleBody(css, ':where(.astra-ui) {'))],
-    ['dark', tokenValues(ruleBody(css, ':where(.astra-ui[data-astra-color-scheme="dark"])'))],
+    ['light', tokenValues(ruleBody(css, ':where(:root, .astra-ui[data-astra-color-scheme]) {'))],
+    ['dark', tokenValues(ruleBody(css, ':where(:root.dark, :root[data-astra-color-scheme="dark"], .astra-ui[data-astra-color-scheme="dark"])'))],
   ];
   const brand = await brandTokens();
   for (const [scheme, values] of schemes) {
@@ -256,12 +256,12 @@ test('subtle text meets WCAG AA against the built-in canvas and surface', async 
 
 test('the colour-scheme contract is explicit and host-neutral', async () => {
   const css = stripComments(await readFile(new URL('tokens.css', stylesDirectory), 'utf8'));
-  const darkMarker = ':where(.astra-ui[data-astra-color-scheme="dark"])';
-  const darkStart = css.indexOf(darkMarker);
-  assert.notEqual(darkStart, -1, 'the dark palette has a public selector');
-  const darkSelector = css.slice(darkStart, css.indexOf('{', darkStart)).trim();
-  assert.equal(darkSelector, darkMarker, 'only the explicit ASTRA dark attribute selects the dark palette');
-  assert.equal([...css.matchAll(/data-astra-color-scheme/g)].length, 1, 'tokens.css has no implicit or competing scheme selectors');
+  const selectors = [...css.matchAll(/([^{};]+)\{/g)].map(([, selector]) => selector.trim())
+    .filter((selector) => !selector.startsWith('@'));
+  assert.deepEqual(selectors, [
+    ':where(:root, .astra-ui[data-astra-color-scheme])',
+    ':where(:root.dark, :root[data-astra-color-scheme="dark"], .astra-ui[data-astra-color-scheme="dark"])',
+  ], 'tokens live on the root, with one base palette and one dark palette; an island attribute overrides the page');
   assert.doesNotMatch(css, /(?:data-jp-|--jp-|\.jp-|vscode|--vscode-|forced-colors)/i,
     'tokens.css contains no JupyterLab, VS Code, or forced-colour host adapter');
 
@@ -272,8 +272,9 @@ test('the colour-scheme contract is explicit and host-neutral', async () => {
       `${name} documents the explicit light scheme`);
     assert.match(documentation, /or `"dark"`/,
       `${name} documents the explicit dark scheme`);
-    assert.match(documentation, /integration[s]?\s+map[s]?\s+(?:its|their)\s+host theme to\s+this attribute/i,
+    assert.match(documentation, /integrations?\s+(?:whose\s+host\s+marks\s+its\s+theme\s+differently\s+)?maps?\s+(?:its|their)\s+host\s+theme\s+to\s+this\s+attribute/i,
       `${name} assigns host theme detection to integrations`);
+    assert.match(documentation, /root\s+has\s+the\s+`dark`\s+class/, `${name} documents the root dark class`);
     assert.doesNotMatch(documentation, /JupyterLab|VS Code|forced.colou?r/i,
       `${name} keeps the public theme contract host-neutral`);
   }

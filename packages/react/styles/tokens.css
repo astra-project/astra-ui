@@ -4,19 +4,28 @@
  * Every custom property the components consume is declared here with a
  * default, at zero specificity. The defaults are the ASTRA brand: its colours
  * and typefaces come from @astra-spec/brand, imported into the tokens layer so
- * a host can override them as easily as the roles built on them. Override tokens on the `.astra-ui`
- * root with a later or unlayered rule, or on a descendant for a narrower
- * scope; normal cascade and inheritance rules apply. Themes only set values;
- * they never need to know component internals. Host integrations own theme
- * detection and select a built-in palette with
- * `data-astra-color-scheme="light|dark"`.
+ * a host can override them as easily as the roles built on them.
+ *
+ * The tokens are declared on the document root, so every `.astra-ui` island
+ * and portal inherits them, and a host's overrides on `:root` reach them all.
+ * Override tokens on `:root` with a later or unlayered rule, or on an
+ * `.astra-ui` root or a descendant for a narrower scope; normal cascade and
+ * inheritance rules apply. Themes only set values; they never need to know
+ * component internals.
+ *
+ * The dark palette applies to the page when the root has the `dark` class,
+ * the convention of class-based theme switchers, or
+ * `data-astra-color-scheme="dark"`. The attribute on an `.astra-ui` root gives
+ * that island its own palette, `"light"` or `"dark"`, whatever the page uses.
+ * Such an island redeclares every token, so values derived from other tokens
+ * follow its palette, and overrides meant for it belong on the island.
  */
 @layer astra.tokens, astra.base, astra.components, astra.views;
 @import "@astra-spec/brand/colors.css" layer(astra.tokens);
 @import "@astra-spec/brand/fonts.css" layer(astra.tokens);
 
 @layer astra.tokens {
-  :where(.astra-ui) {
+  :where(:root, .astra-ui[data-astra-color-scheme]) {
     /* Surfaces */
     --astra-color-canvas: var(--astra-brand-light-ground);
     --astra-color-surface: #ffffff;
@@ -107,9 +116,9 @@
     --astra-z-fullscreen: 10000;
   }
 
-  /* Dark palette: explicit opt-in by the integrating host. Surfaces and
-     rules step from the brand's dark ground toward its ink. */
-  :where(.astra-ui[data-astra-color-scheme="dark"]) {
+  /* Dark palette. Surfaces and rules step from the brand's dark ground
+     toward its ink. */
+  :where(:root.dark, :root[data-astra-color-scheme="dark"], .astra-ui[data-astra-color-scheme="dark"]) {
     --astra-color-canvas: var(--astra-brand-dark-ground);
     --astra-color-surface: color-mix(in srgb, var(--astra-brand-dark-ink) 4%, var(--astra-brand-dark-ground));
     --astra-color-surface-raised: color-mix(in srgb, var(--astra-brand-dark-ink) 7%, var(--astra-brand-dark-ground));

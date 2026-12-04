@@ -198,7 +198,7 @@ const analysis = target.analysis;
   kind="decision"
   trigger={<button type="button">{decision.label}</button>}
   portalProps={{
-    // Portaled content cannot inherit classes or attributes from the trigger.
+    // Portaled content cannot inherit an island's scope from the trigger.
     className: 'your-brand-scope',
     'data-astra-color-scheme': 'light',
   }}
@@ -216,10 +216,13 @@ const analysis = target.analysis;
 ```
 
 The portal wrapper establishes an `astra-ui` scope when its mount does not
-already inherit one. Use `portalProps` to add a brand scope and synchronize
-`data-astra-color-scheme` plus any brand-specific scheme attribute. Alternatively,
-mount it under an already-scoped element with `portalRoot`; with no `portalProps`,
-the wrapper preserves that scope instead of creating a nested token root.
+already inherit one, and takes the page's tokens and colour scheme from the
+document root like any other island. When the trigger sits in an island with
+its own scope or `data-astra-color-scheme`, repeat them in `portalProps`:
+portaled content cannot inherit them from the trigger. Alternatively, mount it
+under an already-scoped element with `portalRoot`; with no `portalProps`, the
+wrapper preserves that scope instead of nesting an `.astra-ui` root that would
+repaint its surface.
 `renderRecordReference` receives each related record and its default trigger so
 a host can wrap decision insights and finding outputs in a nested
 `PreviewPopover` without copying preview markup.
@@ -473,30 +476,39 @@ Individual sheets are exported under `@astra-spec/ui/styles/*` for advanced
 integrations, but they are not standalone bundles and are not one-to-one with
 source components. Hosts normally should use one of the bundles above.
 
-Components consume role-named `--astra-*` custom properties. Override them on
-the same `.astra-ui` scope:
+Components consume role-named `--astra-*` custom properties, declared on the
+document root so every `.astra-ui` island and portal inherits them. Override
+them on `:root` to restyle the whole page, or on one island for a narrower
+scope. Unlayered rules win over both bundled palettes, so give dark values the
+dark selector:
 
 ```css
-.astra-ui {
+:root {
   --astra-color-accent: #7a3e9d;
   --astra-font-heading: "Fraunces", serif;
   --astra-radius-control: 0.375rem;
+}
+
+:root.dark {
+  --astra-color-accent: #c79be0;
 }
 ```
 
 The bundled light and dark values are the ASTRA brand: the colours and
 typefaces come from `@astra-spec/brand`, whose `--astra-brand-*` primitives
 `tokens.css` imports into the tokens layer, so the package is usable on its own.
-A host with another brand should map its own primitives onto these semantic
-roles under an explicit opt-in scope; it should not duplicate component
-selectors.
+A host with another brand maps its own primitives onto these semantic roles;
+it should not duplicate component selectors.
 
 The complete token list and default values are in [TOKENS.md](./TOKENS.md).
-Set `data-astra-color-scheme="light"` or `"dark"` on `.astra-ui`; `"dark"`
-selects the built-in dark palette and `"light"` uses the base palette. Leaving
-the attribute unset also uses the base palette. The package deliberately does
-not inspect host-specific theme state. An integration maps its host theme to
-this attribute and updates it when that theme changes.
+The dark palette applies to the page when the root has the `dark` class, the
+convention of class-based theme switchers, or `data-astra-color-scheme="dark"`.
+Otherwise the page uses the base palette. Set `data-astra-color-scheme="light"`
+or `"dark"` on an `.astra-ui` root to give that island its own palette,
+whatever the page uses; the island redeclares every token, so overrides meant
+for it belong on the island. The package deliberately inspects no other theme
+state: an integration whose host marks its theme differently maps its host
+theme to this attribute and updates it when that theme changes.
 
 Styled roots and internal parts expose `data-slot` attributes. Kinds and
 variants use attributes including `data-kind`, `data-mode`, `data-layout`,
