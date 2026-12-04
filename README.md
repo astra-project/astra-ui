@@ -99,10 +99,9 @@ The workspace pins the published `@astra-spec/sdk@0.2.0-rc2` for astra-spec
 0.1.0rc3. To try this branch in another app, run `npm pack --workspace @astra-spec/ui`
 here and install the resulting tarball alongside `@astra-spec/sdk@0.2.0-rc2` in the app.
 
-Requires Node.js 20 or newer. The branded playground loads the published
-`@lightcone-research/brand/adapters/astra.css` integration and sets both the
-ASTRA and Lightcone colour-scheme attributes. The unbranded mode does not load
-that adapter and sets only ASTRA's own scheme attribute.
+Requires Node.js 20 or newer. The playground loads the package stylesheet and
+nothing else, so it shows the package as a host gets it. Its theme switch sets
+`data-astra-color-scheme` on the page root.
 
 ```bash
 npm install
@@ -110,8 +109,7 @@ npm run playground
 ```
 
 The playground opens at <http://localhost:61000> and exercises the package over
-a committed resolved ASTRA project. Run
-`VITE_ASTRA_THEME=none npm run playground` to display only the package defaults.
+a committed resolved ASTRA project.
 
 | Command | Purpose |
 | --- | --- |

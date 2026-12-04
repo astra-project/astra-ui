@@ -17,10 +17,10 @@ myst_proto (astra.yaml + index.md) ──myst build --html──▶ dist/  (stat
 The theme bundles `@astra-spec/ui` into its Remix build, which is why a preview must rebuild
 the theme rather than swap a package at runtime. The static export needs no server. It also includes the interactive playground at
 `/playground/`, covering inventory, viewers, dialogs and inline glyphs. Both surfaces
-use the exact Lightcone brand dependency selected in `packages/playground/package.json`;
-the build installs that same dependency into its temporary theme checkout and records
-it in `_preview.json`, together with a fingerprint of all CSS and font bytes. The
-build fails if the two installations differ. Select a published brand version there and a compatible theme commit in `refs.json`.
+get the ASTRA brand through `@astra-spec/ui`'s own `@astra-spec/brand` dependency. The
+build records the brand version in `_preview.json`, together with a fingerprint of its
+CSS and font bytes, and fails if the playground and the theme resolved different
+bytes. Select a compatible theme commit in `refs.json`.
 
 ## Local use
 

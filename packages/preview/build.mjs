@@ -184,14 +184,18 @@ function ensureInstalled(dir) {
   writeFileSync(marker, hash);
 }
 
-function brandFingerprint(packageJson) {
-  const adapter = createRequire(packageJson).resolve('@lightcone-research/brand/adapters/astra.css');
-  const dir = resolve(dirname(adapter), '..');
+// The ASTRA brand reaches both surfaces as a dependency of @astra-spec/ui:
+// resolve it the way the UI package installed under `packageJson` does, and
+// fingerprint every stylesheet and font it ships.
+function resolveBrand(packageJson) {
+  const ui = createRequire(packageJson).resolve('@astra-spec/ui/package.json');
+  const manifest = createRequire(ui).resolve('@astra-spec/brand/package.json');
+  const dir = dirname(manifest);
   const hash = createHash('sha256');
   for (const file of readdirSync(dir, { recursive: true }).filter(file => /\.(css|woff2?|ttf)$/.test(file)).sort()) {
     hash.update(file).update(readFileSync(join(dir, file)));
   }
-  return hash.digest('hex');
+  return { version: JSON.parse(readFileSync(manifest, 'utf8')).version, integrity: hash.digest('hex') };
 }
 
 // --- 1. pack @astra-spec/ui ---------------------------------------------------
@@ -221,11 +225,11 @@ function packUi() {
 
 // --- 2. build astra-theme against it ------------------------------------------
 
-function buildTheme(tarball, brand, sdk) {
+function buildTheme(tarball, sdk) {
   const theme = materialize('theme', options.theme, refs.theme.repository);
   ensureInstalled(theme.dir);
-  log('theme: installing the packed UI, its SDK and the playground’s exact Lightcone brand');
-  run('npm', ['install', tarball, `@astra-spec/sdk@${sdk}`, `@lightcone-research/brand@${brand}`, '--workspace', 'packages/astra', '--no-audit', '--no-fund'], { cwd: theme.dir });
+  log('theme: installing the packed UI and its SDK');
+  run('npm', ['install', tarball, `@astra-spec/sdk@${sdk}`, '--workspace', 'packages/astra', '--no-audit', '--no-fund'], { cwd: theme.dir });
   const script = `build:${basename(refs.theme.template)}`;
   log(`theme: npm run ${script}`);
   try {
@@ -361,7 +365,7 @@ function rewriteAssetPaths(dir) {
   if (count) console.log(`  rewrote /myst_assets_folder/ to ${prefix} in ${count} stylesheets`);
 }
 
-function finalize({ ui, theme, content, brand, brandIntegrity }) {
+function finalize({ ui, theme, content, brand }) {
   log(`writing ${rel(options.out)}`);
   rmSync(options.out, { recursive: true, force: true });
   cpSync(content.html, options.out, { recursive: true });
@@ -378,12 +382,12 @@ function finalize({ ui, theme, content, brand, brandIntegrity }) {
     builtAt: new Date().toISOString(),
     ui: clean(ui.label),
     theme: clean(theme.label),
-    brand: clean(brand),
-    brandIntegrity,
+    brand: clean(brand.version),
+    brandIntegrity: brand.integrity,
     content: clean(content.label),
     mystra: clean(content.mystra),
   };
-  manifest.summary = `@astra-spec/ui ${manifest.ui} · Lightcone brand ${manifest.brand} · astra-theme ${manifest.theme} · content ${manifest.content} · MySTRA ${manifest.mystra}`;
+  manifest.summary = `@astra-spec/ui ${manifest.ui} · ASTRA brand ${manifest.brand} · astra-theme ${manifest.theme} · content ${manifest.content} · MySTRA ${manifest.mystra}`;
   writeFileSync(join(options.out, '_preview.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
@@ -393,24 +397,19 @@ function finalize({ ui, theme, content, brand, brandIntegrity }) {
 const started = Date.now();
 mkdirSync(work, { recursive: true });
 const ui = packUi();
-// The playground dependency is the single brand selection for both surfaces.
 const playground = join(ui.dir, 'packages/playground');
-const brand = JSON.parse(readFileSync(join(playground, 'package.json'), 'utf8')).devDependencies['@lightcone-research/brand'];
 const sdk = JSON.parse(readFileSync(join(ui.dir, 'package.json'), 'utf8')).devDependencies['@astra-spec/sdk'];
-const theme = buildTheme(ui.tarball, brand, sdk);
-const brandIntegrity = brandFingerprint(join(playground, 'package.json'));
-if (brandIntegrity !== brandFingerprint(join(theme.dir, 'packages/astra/package.json'))) {
-  throw new Error('Paper and playground resolved different Lightcone CSS or fonts');
+const theme = buildTheme(ui.tarball, sdk);
+const brand = resolveBrand(join(playground, 'package.json'));
+if (brand.integrity !== resolveBrand(join(theme.dir, 'packages/astra/package.json')).integrity) {
+  throw new Error('Paper and playground resolved different @astra-spec/brand stylesheets or fonts');
 }
 const plugin = resolvePlugin(sdk);
 const content = exportSite(theme, plugin);
-const manifest = finalize({ ui, theme, content, brand, brandIntegrity });
+const manifest = finalize({ ui, theme, content, brand });
 log('playground: building the same analysis and brand beside the paper');
 run(process.execPath, [join(playground, 'scripts/resolve-fixture.mjs'), content.dir], { cwd: ui.dir });
-run('npm', ['exec', '--', 'ladle', 'build', '--outDir', 'build', '--base', './'], {
-  cwd: playground,
-  env: { VITE_ASTRA_THEME: 'lightcone' },
-});
+run('npm', ['exec', '--', 'ladle', 'build', '--outDir', 'build', '--base', './'], { cwd: playground });
 cpSync(join(playground, 'build'), join(options.out, 'playground'), { recursive: true });
 console.log(`\n✔ ${manifest.summary}`);
 console.log(`✔ static site in ${rel(options.out)} after ${Math.round((Date.now() - started) / 1000)} s`);

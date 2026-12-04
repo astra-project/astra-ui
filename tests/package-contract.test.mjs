@@ -280,7 +280,7 @@ test('the colour-scheme contract is explicit and host-neutral', async () => {
   }
 });
 
-test('the playground opts into its external brand explicitly', async () => {
+test('the playground shows the package as a host gets it', async () => {
   const provider = await readFile(
     new URL('../packages/playground/.ladle/components.tsx', import.meta.url),
     'utf8'
@@ -290,20 +290,22 @@ test('the playground opts into its external brand explicitly', async () => {
     'utf8'
   ));
 
-  assert.ok(manifest.devDependencies['@lightcone-research/brand']);
-  assert.match(provider, /import\('@lightcone-research\/brand\/adapters\/astra\.css'\)/);
+  assert.deepEqual(
+    Object.keys(manifest.devDependencies).filter((name) => /brand/.test(name)),
+    [],
+    'the playground loads no brand beyond the one the package bundles'
+  );
+  assert.deepEqual(
+    [...provider.matchAll(/^import\s+'([^']+\.css)'/gm)].map(([, sheet]) => sheet),
+    ['@astra-spec/ui/styles.css', './playground.css'],
+    'the playground imports the package bundle and its own chrome only'
+  );
   assert.match(
     provider,
-    /\? 'astra-ui lightcone-brand playground-root'/,
-    'the branded playground adds the brand scope to its ASTRA root'
+    /document\.documentElement\.dataset\.astraColorScheme = scheme/,
+    'the theme switch drives the page-level scheme, so portals follow it'
   );
-  assert.match(provider, /data-astra-color-scheme=\{scheme\}/);
-  assert.match(
-    provider,
-    /data-lightcone-color-scheme=\{brand \? scheme : undefined\}/,
-    'the playground only sets the generic Lightcone scheme contract when its brand is active'
-  );
-  assert.doesNotMatch(provider, /data-astra-theme/);
+  assert.doesNotMatch(provider, /data-astra-theme|import\(/);
 });
 
 test('styles are layered, scoped with :where, and free of theme or host selectors', async () => {

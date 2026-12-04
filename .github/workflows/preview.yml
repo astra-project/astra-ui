@@ -154,7 +154,7 @@ jobs:
         with:
           header: preview
           message: |
-            **Lightcone previews:** [Paper](${{ steps.deploy.outputs.url }}) · [Playground — inventory, viewers, dialogs and glyphs](${{ steps.deploy.outputs.url }}/playground/)
+            **Previews:** [Paper](${{ steps.deploy.outputs.url }}) · [Playground — inventory, viewers, dialogs and glyphs](${{ steps.deploy.outputs.url }}/playground/)
 
             <sub>${{ github.event.pull_request.head.sha }} · ${{ steps.manifest.outputs.summary }}</sub>
 

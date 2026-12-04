@@ -10,7 +10,7 @@ paper against the local package). Node >= 20.
 ## Commands
 
 ```bash
-npm install              # installs the published Lightcone brand used by the playground
+npm install
 npm run check            # lint + typecheck (+react19) + node tests + vitest; CI runs this, then test:pdf
 npm run test:pdf         # build + static playground + Playwright: PDF reading with a real worker in Chromium
 npm run build            # tsc only, packages/react/src -> dist (CSS is hand-written, never built)
@@ -40,8 +40,7 @@ hand-written minimal `ResolvedAnalysis`). `tests/dom/*.test.tsx` are interaction
 Playground, screenshots, and the sibling consumers:
 
 ```bash
-npm run playground                     # Ladle on http://localhost:61000, with the Lightcone brand
-VITE_ASTRA_THEME=none npm run playground   # unthemed, package defaults only
+npm run playground                     # Ladle on http://localhost:61000, with the package defaults
 npm run screenshots                    # build + static Ladle build + Playwright: every story light+dark @1280x900
 node packages/preview/screenshot.mjs stories --filter <substring> --width 960
 npm run preview:screenshots            # every page of packages/preview/dist, light+dark, 1280/960/640, hover + dialogs
@@ -139,10 +138,8 @@ primitives; component sheets never reference those primitives directly. The bund
 (`primitives.css` ⊂ `components.css` ⊂ `blocks.css` ⊂ `views.css` = `styles.css`) and **their import
 order is part of the cascade**. Browser floor: Chrome 111, Safari 16.2, Firefox 113.
 
-The playground's branded mode imports
-`@lightcone-research/brand/adapters/astra.css`, adds the `.lightcone-brand`
-scope, and sets `data-lightcone-color-scheme` alongside ASTRA's independent
-scheme attribute. Its unbranded mode sets only `data-astra-color-scheme`.
+The playground loads `styles.css` and nothing else, so it shows the package as a host gets it; Ladle's
+theme switch sets `data-astra-color-scheme` on the document root, which portals follow too.
 
 ## Invariants the tests enforce
 
