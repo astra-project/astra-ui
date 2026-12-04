@@ -2,10 +2,13 @@ import { analysisAt } from '../helpers.js';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ResolvedAnalysis, Insight } from '@astra-spec/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button } from '../../packages/react/src/primitives/index.js';
+import { AstraMark, Button } from '../../packages/react/src/primitives/index.js';
 import { AnalysisTree } from '../../packages/react/src/blocks/index.js';
 import { InsightTrigger } from '../../packages/react/src/components/index.js';
 import { fixtureDocument as untypedFixture } from '../fixture.mjs';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 
 const fixtureDocument = untypedFixture as unknown as ResolvedAnalysis;
 
@@ -46,5 +49,48 @@ describe('host attributes merge instead of being overwritten', () => {
     fireEvent.keyDown(trigger, { key: 'Enter' });
     expect(onKeyDown).toHaveBeenCalledTimes(2);
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AstraMark', () => {
+  const markIn = (container: HTMLElement) => {
+    const mark = container.querySelector('svg');
+    if (!mark) throw new Error('AstraMark rendered no svg');
+    return mark;
+  };
+  // The geometry of every path, in drawing order, as an SVG declares it.
+  const geometry = (svg: Element) => [...svg.querySelectorAll('path')].map((path) => [
+    path.getAttribute('d'),
+    path.getAttribute('stroke-width'),
+  ]);
+
+  it('draws the compact mark @astra-spec/brand ships', () => {
+    // jsdom gives import.meta an http URL; vitest runs from the repository root.
+    const require = createRequire(resolve('packages/react/package.json'));
+    const source = readFileSync(require.resolve('@astra-spec/brand/logo/astra-compact-mono.svg'), 'utf8');
+    const brand = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
+    const mark = markIn(render(<AstraMark />).container);
+    expect(mark.getAttribute('viewBox')).toBe(brand.getAttribute('viewBox'));
+    expect(geometry(mark)).toEqual(geometry(brand));
+  });
+
+  it('draws the letter in the current colour and the star in the mark token', () => {
+    const paths = [...markIn(render(<AstraMark />).container).querySelectorAll('path')];
+    expect(paths.map((path) => path.closest('g')?.getAttribute('stroke') ?? null))
+      .toEqual(['currentColor', 'currentColor', null, null]);
+    expect(paths.map((path) => [path.style.stroke, path.style.fill])).toEqual([
+      ['', ''],
+      ['', ''],
+      ['var(--astra-color-mark-accent)', ''],
+      ['', 'var(--astra-color-mark-accent)'],
+    ]);
+  });
+
+  it('is decorative unless it has a title', () => {
+    const { container, rerender } = render(<AstraMark className="host" />);
+    expect(markIn(container).getAttribute('aria-hidden')).toBe('true');
+    expect(markIn(container).getAttribute('class')).toBe('astra-mark host');
+    rerender(<AstraMark title="ASTRA" />);
+    expect(screen.getByRole('img', { name: 'ASTRA' })).toBe(markIn(container));
   });
 });

@@ -28,6 +28,7 @@ const groups = [
   ['Text', /^--astra-color-(text|eyebrow)/],
   ['Borders', /^--astra-color-border/],
   ['Interaction', /^--astra-color-(accent|link|focus|danger)/],
+  ['Brand mark', /^--astra-color-mark/],
   ['Record kinds', /^--astra-color-kind/],
   ['Kind indirection', /^--astra-kind/],
   ['Typography', /^--astra-font/],

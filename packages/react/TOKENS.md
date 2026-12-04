@@ -47,6 +47,12 @@ Every token is declared on the document root at zero specificity in the `astra.t
 | `--astra-color-danger-soft` | `rgb(164 90 67 / 0.09)` | `rgb(214 146 125 / 0.13)` |
 | `--astra-color-accent-soft` | `color-mix(in srgb, var(--astra-color-accent) 12%, transparent)` | — |
 
+## Brand mark
+
+| Token | Light default | Dark default |
+| --- | --- | --- |
+| `--astra-color-mark-accent` | `var(--astra-brand-light-gold)` | `var(--astra-brand-dark-gold)` |
+
 ## Record kinds
 
 | Token | Light default | Dark default |

@@ -56,6 +56,9 @@
     --astra-color-danger: #a45a43;
     --astra-color-danger-soft: rgb(164 90 67 / 0.09);
 
+    /* The ASTRA mark's gold: its result star and the stroke up to it. */
+    --astra-color-mark-accent: var(--astra-brand-light-gold);
+
     /* Record kinds. These are ASTRA semantics, not host branding. */
     --astra-color-kind-input: var(--astra-brand-light-link);
     --astra-color-kind-analysis: #3f7280;
@@ -139,6 +142,7 @@
     --astra-color-focus: #86adb7;
     --astra-color-danger: #d6927d;
     --astra-color-danger-soft: rgb(214 146 125 / 0.13);
+    --astra-color-mark-accent: var(--astra-brand-dark-gold);
     --astra-color-kind-input: var(--astra-brand-dark-link);
     --astra-color-kind-analysis: #86adb7;
     --astra-color-kind-output: #79b6ae;

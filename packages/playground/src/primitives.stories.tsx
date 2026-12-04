@@ -2,6 +2,7 @@ import type { Story } from '@ladle/react';
 import type { Output } from '@astra-spec/sdk/reports';
 import { ArtifactPreview } from '@astra-spec/ui/components';
 import {
+  AstraMark,
   Badge,
   Button,
   IconButton,
@@ -30,6 +31,23 @@ export const Buttons: Story = () => (
       <Button size="small">Small</Button>
       <IconButton label="Close">×</IconButton>
     </div>
+  </div>
+);
+
+/** The brand's compact mark at the sizes it is made for, in the text colour and a muted one. */
+export const Mark: Story = () => (
+  <div className="playground-stack">
+    {['var(--astra-color-text)', 'var(--astra-color-text-muted)'].map((color) => (
+      <div key={color} className="playground-row" style={{ color, alignItems: 'end' }}>
+        {[16, 24, 32, 48].map((size) => (
+          <AstraMark key={size} width={size} height={size} />
+        ))}
+        <span style={{ fontFamily: 'var(--astra-font-ui)' }}>
+          <AstraMark style={{ verticalAlign: '-0.125em', marginInlineEnd: '0.4em' }} />
+          ASTRA Inventory
+        </span>
+      </div>
+    ))}
   </div>
 );
 

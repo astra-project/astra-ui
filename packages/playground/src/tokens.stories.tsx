@@ -8,6 +8,7 @@ const COLOR_TOKENS = [
   'text', 'text-muted', 'text-subtle', 'text-faint', 'eyebrow',
   'border-subtle', 'border', 'border-strong',
   'accent', 'accent-soft', 'accent-contrast', 'link', 'focus', 'danger', 'danger-soft',
+  'mark-accent',
   'kind-input', 'kind-analysis', 'kind-output', 'kind-decision', 'kind-decision-ink', 'kind-finding', 'kind-insight', 'kind-insight-ink',
   'kind-input-soft', 'kind-analysis-soft', 'kind-output-soft', 'kind-decision-soft', 'kind-finding-soft', 'kind-insight-soft',
 ].map((name) => `--astra-color-${name}`);
