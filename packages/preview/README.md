@@ -6,16 +6,17 @@ every pull request and posts the URL, so a UI change can be reviewed inside a re
 [MyST](https://mystmd.org/) publication rather than in isolation.
 
 ```text
-packages/react ──npm pack──▶ tarball ──npm install──▶ astra-theme/packages/astra
-                                                          │ npm run build:article
-                                                          ▼
+packages/react ──npm pack──▶ tarball ──bun add──▶ astra-theme/packages/astra
+                                                      │ astra/scripts/package-theme.mjs article
+                                                      ▼
 myst_proto (astra.yaml + index.md) ──myst build --html──▶ dist/  (static site)
         with the MySTRA plugin              ▲
-                                            └── site.template = the built theme
+                                            └── site.template = the packaged template
 ```
 
-The theme bundles `@astra-spec/ui` into its Remix build, which is why a preview must rebuild
-the theme rather than swap a package at runtime. The static export needs no server. It also includes the interactive playground at
+The theme bundles `@astra-spec/ui` into its template's builds, which is why a preview must
+rebuild the theme rather than swap a package at runtime. Building it needs
+[Bun](https://bun.sh/), as astra-theme is a bun workspace on myst-theme. The static export needs no server. It also includes the interactive playground at
 `/playground/`, covering inventory, viewers, dialogs and inline glyphs. Both surfaces
 get the ASTRA brand through `@astra-spec/ui`'s own `@astra-spec/brand` dependency. The
 build records the brand version in `_preview.json`, together with a fingerprint of its
@@ -35,7 +36,7 @@ bundle file or https URL, or a MySTRA checkout or git ref to bundle from source 
 Local checkouts are copied into the cache directory (`packages/preview/.cache/` unless `--cache`
 or `PREVIEW_CACHE` says otherwise) and never modified. Dependencies and MyST's
 cache in `.cache/` survive between runs, so a second build takes about a minute, dominated by
-the theme's Remix build. The first run also clones the pinned theme and content and installs the
+the theme's builds. The first run also clones the pinned theme and content and installs the
 theme's dependencies. The preview keeps the content commit’s history for pinned
 analyses and provenance. A local `--content` checkout is snapshotted on top of
 its HEAD in the cache so working-tree edits are included.
@@ -46,14 +47,14 @@ its HEAD in the cache so working-tree edits are included.
 
 | Field | Meaning |
 | --- | --- |
-| `theme.ref` | astra-theme tag, branch or commit; `theme.template` is the template directory to build |
+| `theme.ref` | astra-theme tag, branch or commit; `theme.template` is the theme to package (`article` or `book`) |
 | `content.ref` | commit of the MyST project (its `astra.yaml`, pages and `results/`); the `v0.1` branch of myst_proto is the ASTRA 0.1 example |
 | `mystra.ref` | MySTRA git ref to bundle, or `null` to keep the pin in the content's `myst.yml` |
 | `ui.repository` | only used when `--ui` names a ref instead of a checkout |
 
 Bump a ref in a normal pull request; the preview for that PR shows the effect. A theme ref
-must build with `npm` (the vendored astra-theme shells do) and its overlay must accept the UI
-tarball installed over its published `@astra-spec/ui` dependency. If a UI change breaks the
+must have `astra/scripts/package-theme.mjs` (astra-theme on myst-theme 2 or later) and its
+ASTRA package must accept the UI tarball added over its own `@astra-spec/ui` dependency. If a UI change breaks the
 theme's compile, the preview job fails, which is the intended signal: pass `--theme` (or the
 workflow's `theme` input) a compatible astra-theme branch until it is released.
 
@@ -73,8 +74,6 @@ manifest blob in `refs.json`. Both surfaces resolve that copy.
   `page/index.html`; the local server in `serve.mjs` resolves paths the same way;
 - `playground/`, the interactive stories built with the same content and brand;
 - `_preview.json`, a manifest naming the UI, brand, theme, content and plugin that were built;
-- font urls in the CSS bundles rewritten from the theme's `/myst_assets_folder/` public path to
-  `/build/`, which `myst build --html` does for html, js and json but not for stylesheets;
 - no binary science artifacts (`.npy`, `.h5`, `.fits`, ...): MyST copies every bound artifact,
   but the browser only loads images and tables, and the rest was 46 MB of the 77 MB export.
   `--keep-artifacts` keeps them, at the cost of download links in artifact cards.
@@ -95,7 +94,7 @@ The build regenerates the playground fixture and artifact copies from the pinned
 The workflow captures the deployed playground with
 `node packages/preview/screenshot.mjs stories --dir packages/preview/dist/playground`,
 so Argos and the interactive preview show the same files. The capture checks that visible
-glyphs inherit the Lightcone scope and use their semantic colour. It also checks the
+glyphs resolve the ASTRA colour token of their kind and use it. It also checks the
 19px/20px card inset, catching older host padding that would double it. It
 uploads both directories to [Argos](https://argos-ci.com/) when an `ARGOS_TOKEN` secret exists. Argos compares
 against the pull request's merge base, posts a status check and a comment, and offers a review UI;

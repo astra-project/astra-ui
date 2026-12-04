@@ -1,15 +1,13 @@
-// Check the actual page being sent to Argos. Resolving
-// the semantic token in the glyph's own scope also catches broken portal theming.
+// Check the actual page being sent to Argos. Resolving the semantic token where
+// the glyph is drawn also catches portals that lose the page's tokens.
 export async function checkRendering(page) {
   const failures = await page.evaluate(() => {
     const failures = [...document.querySelectorAll('.astra-kind-glyph')].flatMap(glyph => {
       if (!glyph.getClientRects().length) return [];
-      const scope = glyph.closest('.lightcone-brand');
-      if (!scope) return ['Glyph rendered outside the Lightcone brand scope'];
       const kind = glyph.getAttribute('data-kind');
       const token = kind === 'prior_insight' || kind === 'paper' ? 'insight' : kind;
       if (!getComputedStyle(glyph).getPropertyValue(`--astra-color-kind-${token}`).trim()) {
-        return [`Missing Lightcone colour token for ${kind}`];
+        return [`Missing ASTRA colour token for ${kind}`];
       }
       const probe = document.createElement('span');
       probe.style.color = `var(--astra-color-kind-${token})`;

@@ -11,17 +11,15 @@ test('checks the glyph’s own kind inside a differently coloured dialog', async
   const page = await browser.newPage();
   try {
     await page.setContent(`<style>
-      .lightcone-brand { --astra-color-kind-insight: #a45a43; --astra-color-kind-output: #487866; }
+      :root { --astra-color-kind-insight: #a45a43; --astra-color-kind-output: #487866; }
       dialog { color: var(--astra-color-kind-output); }
       .astra-kind-glyph { color: var(--astra-color-kind-insight); }
-    </style><dialog class="lightcone-brand" open><span class="astra-kind-glyph" data-kind="prior_insight">◈</span></dialog>`);
+    </style><dialog open><span class="astra-kind-glyph" data-kind="prior_insight">◈</span></dialog>`);
     await checkRendering(page);
     await page.locator('.astra-kind-glyph').evaluate(glyph => { glyph.style.color = 'black'; });
     await assert.rejects(checkRendering(page), /prior_insight glyph/);
-    await page.locator('dialog').evaluate(dialog => { dialog.className = ''; });
-    await assert.rejects(checkRendering(page), /outside the Lightcone brand scope/);
-    await page.setContent('<div class="lightcone-brand"><span class="astra-kind-glyph" data-kind="prior_insight">◈</span></div>');
-    await assert.rejects(checkRendering(page), /Missing Lightcone colour token/);
+    await page.setContent('<div><span class="astra-kind-glyph" data-kind="prior_insight">◈</span></div>');
+    await assert.rejects(checkRendering(page), /Missing ASTRA colour token/);
   } finally {
     await page.close();
   }

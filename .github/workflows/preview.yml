@@ -82,6 +82,11 @@ jobs:
 
       - run: npm ci
 
+      # astra-theme is a bun workspace; the build packages its template with bun.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - name: Cache astra-theme dependencies
         uses: actions/cache@v6
         with:

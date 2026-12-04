@@ -26,12 +26,13 @@
 //
 // The chain, step by step:
 //   1. `npm pack` @astra-spec/ui into a tarball;
-//   2. install that tarball into astra-theme's overlay package and build the
-//      article template, which bundles the UI into its Remix output;
-//   3. point the content's myst.yml at the built template and run
+//   2. add that tarball to astra-theme's ASTRA package with bun and package the
+//      article template with the theme's own astra/scripts/package-theme.mjs,
+//      which bundles the UI into the template's builds;
+//   3. point the content's myst.yml at the packaged template and run
 //      `myst build --html`, which crawls the theme into plain files;
-//   4. fix the font paths MyST leaves unrewritten in CSS, prune artifacts the
-//      browser never loads, add robots/vercel config and a manifest of what was built.
+//   4. prune artifacts the browser never loads, add robots/vercel config and a
+//      manifest of what was built.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -143,7 +144,7 @@ function describe(dir) {
 }
 
 // Entries never copied from a local checkout into the work copy.
-const SKIP = new Set(['node_modules', '.git', '_build', '.cache', 'build', 'dist']);
+const SKIP = new Set(['node_modules', '.git', '_build', '.cache', 'build', 'dist', '.deploy', '.turbo']);
 
 // Materialise a source under .cache/<name>. A local checkout is copied, a ref is
 // fetched from its repository. node_modules and MyST's _build cache in the work copy
@@ -225,28 +226,28 @@ function packUi() {
 
 // --- 2. build astra-theme against it ------------------------------------------
 
+// astra-theme is a bun workspace on myst-theme; its ASTRA package takes the UI.
+const THEME_PACKAGE = 'packages/astra';
+const PACKAGE_THEME = 'astra/scripts/package-theme.mjs';
+
 function buildTheme(tarball, sdk) {
   const theme = materialize('theme', options.theme, refs.theme.repository);
-  ensureInstalled(theme.dir);
-  log('theme: installing the packed UI and its SDK');
-  run('npm', ['install', tarball, `@astra-spec/sdk@${sdk}`, '--workspace', 'packages/astra', '--no-audit', '--no-fund'], { cwd: theme.dir });
-  const script = `build:${basename(refs.theme.template)}`;
-  log(`theme: npm run ${script}`);
+  if (!isFile(join(theme.dir, PACKAGE_THEME))) {
+    throw new Error(`The theme at ${theme.label} has no ${PACKAGE_THEME}; point --theme at astra-theme on myst-theme 2 or later.`);
+  }
+  log('theme: adding the packed UI and its SDK');
+  run('bun', ['add', tarball, `@astra-spec/sdk@${sdk}`], { cwd: join(theme.dir, THEME_PACKAGE) });
+  const template = join(work, 'template');
+  log(`theme: packaging the ${refs.theme.template} template`);
   try {
-    run('npm', ['run', script], { cwd: theme.dir });
+    run(process.execPath, [PACKAGE_THEME, refs.theme.template, '--out', template], { cwd: theme.dir });
   } catch (error) {
     throw new Error(
       `${error.message}\nThe theme at ${theme.label} does not build against this @astra-spec/ui. ` +
       'If the package API changed, point --theme (or the workflow\'s "theme" input) at a compatible astra-theme branch.',
     );
   }
-  const template = join(theme.dir, refs.theme.template);
-  for (const required of ['template.yml', 'build', 'public']) {
-    if (!existsSync(join(template, required))) throw new Error(`theme build left no ${required} in ${rel(template)}`);
-  }
-  // myst installs a template's dependencies unless node_modules already exists
-  // beside template.yml; the built theme needs nothing, its deps are hoisted.
-  mkdirSync(join(template, 'node_modules'), { recursive: true });
+  if (!isFile(join(template, 'template.yml'))) throw new Error(`packaging left no template.yml in ${rel(template)}`);
   return { ...theme, template };
 }
 
@@ -348,28 +349,10 @@ function prune(dir) {
   if (count) console.log(`  pruned ${count} artifact files (${(bytes / 1e6).toFixed(1)} MB); pass --keep-artifacts to keep them`);
 }
 
-// `myst build --html` rewrites the theme's /myst_assets_folder/ public path to
-// <BASE_URL>/build/ in html, js and json, but not in the CSS bundles, whose
-// font urls then 404 on a static host. Apply the same rewrite to the CSS.
-function rewriteAssetPaths(dir) {
-  const prefix = `${options.baseUrl ?? ''}/build/`;
-  let count = 0;
-  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile() || extname(entry.name) !== '.css') continue;
-    const file = join(entry.parentPath ?? entry.path, entry.name);
-    const css = readFileSync(file, 'utf8');
-    if (!css.includes('/myst_assets_folder/')) continue;
-    writeFileSync(file, css.replaceAll('/myst_assets_folder/', prefix));
-    count += 1;
-  }
-  if (count) console.log(`  rewrote /myst_assets_folder/ to ${prefix} in ${count} stylesheets`);
-}
-
 function finalize({ ui, theme, content, brand }) {
   log(`writing ${rel(options.out)}`);
   rmSync(options.out, { recursive: true, force: true });
   cpSync(content.html, options.out, { recursive: true });
-  rewriteAssetPaths(options.out);
   if (!options.keepArtifacts) prune(options.out);
   // Previews must never be indexed as a copy of the real publication.
   writeFileSync(join(options.out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
