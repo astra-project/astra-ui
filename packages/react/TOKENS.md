@@ -65,12 +65,12 @@ Every token is declared on the document root at zero specificity in the `astra.t
 | `--astra-color-kind-finding` | `#a45a43` | `#d6927d` |
 | `--astra-color-kind-insight` | `#8b7d70` | `#c2b5a9` |
 | `--astra-color-kind-insight-ink` | `var(--astra-brand-light-link)` | `#c2b5a9` |
-| `--astra-color-kind-input-soft` | `color-mix(in srgb, var(--astra-brand-light-link) 10%, transparent)` | `color-mix(in srgb, var(--astra-brand-dark-link) 15%, transparent)` |
-| `--astra-color-kind-analysis-soft` | `rgb(63 114 128 / 0.1)` | `rgb(134 173 183 / 0.15)` |
-| `--astra-color-kind-output-soft` | `rgb(59 122 115 / 0.1)` | `rgb(121 182 174 / 0.14)` |
-| `--astra-color-kind-decision-soft` | `color-mix(in srgb, var(--astra-brand-light-gold) 11%, transparent)` | `color-mix(in srgb, var(--astra-brand-dark-gold) 14%, transparent)` |
-| `--astra-color-kind-finding-soft` | `rgb(164 90 67 / 0.1)` | `rgb(214 146 125 / 0.15)` |
-| `--astra-color-kind-insight-soft` | `rgb(139 125 112 / 0.11)` | `rgb(194 181 169 / 0.15)` |
+| `--astra-color-kind-input-soft` | `color-mix(in srgb, var(--astra-color-kind-input) 10%, transparent)` | `color-mix(in srgb, var(--astra-color-kind-input) 15%, transparent)` |
+| `--astra-color-kind-analysis-soft` | `color-mix(in srgb, var(--astra-color-kind-analysis) 10%, transparent)` | `color-mix(in srgb, var(--astra-color-kind-analysis) 15%, transparent)` |
+| `--astra-color-kind-output-soft` | `color-mix(in srgb, var(--astra-color-kind-output) 10%, transparent)` | `color-mix(in srgb, var(--astra-color-kind-output) 14%, transparent)` |
+| `--astra-color-kind-decision-soft` | `color-mix(in srgb, var(--astra-color-kind-decision) 11%, transparent)` | `color-mix(in srgb, var(--astra-color-kind-decision) 14%, transparent)` |
+| `--astra-color-kind-finding-soft` | `color-mix(in srgb, var(--astra-color-kind-finding) 10%, transparent)` | `color-mix(in srgb, var(--astra-color-kind-finding) 15%, transparent)` |
+| `--astra-color-kind-insight-soft` | `color-mix(in srgb, var(--astra-color-kind-insight) 11%, transparent)` | `color-mix(in srgb, var(--astra-color-kind-insight) 15%, transparent)` |
 | `--astra-color-kind-value` | `var(--astra-color-kind-analysis)` | — |
 
 ## Kind indirection
@@ -91,7 +91,6 @@ Every token is declared on the document root at zero specificity in the `astra.t
 | `--astra-font-size-xs` | `12px` | — |
 | `--astra-font-size-sm` | `13px` | — |
 | `--astra-font-size` | `14px` | — |
-| `--astra-font-size-meta` | `11px` | — |
 | `--astra-font-size-title` | `20px` | — |
 | `--astra-font-size-claim` | `19px` | — |
 
