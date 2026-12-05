@@ -293,11 +293,6 @@ function exportSite(theme, plugin) {
       env: { GIT_AUTHOR_DATE: '2026-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2026-01-01T00:00:00Z' },
     });
   }
-  const patch = refs.content.manifestPatch;
-  if (patch && isFile(join(content.dir, 'astra.yaml')) && git(content.dir, 'hash-object', 'astra.yaml') === patch.blob) {
-    run('git', ['apply', join(here, patch.file)], { cwd: content.dir });
-    content.label += ` + ${patch.file}`;
-  }
   const configPath = join(content.dir, 'myst.yml');
   if (!isFile(configPath)) throw new Error(`no myst.yml in ${rel(content.dir)}`);
   const config = parseDocument(readFileSync(configPath, 'utf8'));

@@ -9,11 +9,10 @@
   },
   "content": {
     "repository": "https://github.com/EiffL/myst_proto.git",
-    "ref": "186f5d577a025302ebb263d728d7327e3c1f3c66",
-    "manifestPatch": { "blob": "1440b23e643087538e4268a5166ee8341c51e5b2", "file": "desi-rc3.patch" }
+    "ref": "45306aa28b8015f0092315d4e240f89fca67a587"
   },
   "mystra": {
     "repository": "https://github.com/astra-project/MySTRA.git",
-    "ref": "8ae94a6fe45661c79a90fa916fda8eb3fc5f1cdf"
+    "ref": "09d7ff8fa2d511a20d7638f45a47219b747ebb6f"
   }
 }

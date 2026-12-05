@@ -48,7 +48,7 @@ its HEAD in the cache so working-tree edits are included.
 | Field | Meaning |
 | --- | --- |
 | `theme.ref` | astra-theme tag, branch or commit; `theme.template` is the theme to package (`article` or `book`) |
-| `content.ref` | commit of the MyST project (its `astra.yaml`, pages and `results/`); the `v0.1` branch of myst_proto is the ASTRA 0.1 example |
+| `content.ref` | commit of the MyST project (its `astra.yaml`, pages and `results/`); myst_proto's `chore/astra-spec-rc3` branch is the astra-spec 0.1.0rc3 example until it merges |
 | `mystra.ref` | MySTRA git ref to bundle, or `null` to keep the pin in the content's `myst.yml` |
 | `ui.repository` | only used when `--ui` names a ref instead of a checkout |
 
@@ -59,10 +59,8 @@ theme's compile, the preview job fails, which is the intended signal: pass `--th
 workflow's `theme` input) a compatible astra-theme branch until it is released.
 
 The theme, source-built MySTRA plugin and playground use the workspace's published
-`@astra-spec/sdk@0.2.0-rc2` for astra-spec 0.1.0rc3. The pinned DESI
-manifest predates rc3. In the preview copy, `desi-rc3.patch` preserves its three
-removed option constraints as descriptions. The patch applies only to the exact
-manifest blob in `refs.json`. Both surfaces resolve that copy.
+`@astra-spec/sdk@0.2.0-rc2` for astra-spec 0.1.0rc3, which the pinned DESI
+manifest follows.
 
 ## What the export contains
 
