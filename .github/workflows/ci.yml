@@ -16,8 +16,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - name: Install browser for PDF integration tests
+      - name: Install browser for rendering and PDF integration tests
         run: npx playwright install --with-deps chromium
+      - name: Verify rendering against the SDK report fixture
+        run: node scripts/check-rendering.mjs
       - name: Verify PDF reading with the packaged runtime and worker
         run: npm run test:pdf
         timeout-minutes: 15

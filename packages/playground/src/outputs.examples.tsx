@@ -1,11 +1,11 @@
-import type { Output, Status, StatusReport } from '@astra-spec/sdk/reports';
+import { parseResolvedAnalysis, type Output, type ProvenanceRecord, type Status, type StatusReport } from '@astra-spec/sdk/reports';
 import { useEffect, useRef, type ComponentProps } from 'react';
 import {
   ArtifactPreview, OutputProvenance, OutputStatusIndicator, type ArtifactRenderer,
 } from '@astra-spec/ui/components';
 import type { ArtifactPreviewData } from '@astra-spec/ui/lib';
 import { Inventory } from '@astra-spec/ui/views';
-import { analysisDocument, sampleRun, analysisRoot } from './host';
+
 const status = (state: Status['state'], message?: string): Status => ({
   state,
   why: message
@@ -66,11 +66,16 @@ const statusReport: StatusReport = {
   inputs: {},
   evidence: [],
 };
-const sampleDocument = {
-  ...analysisDocument,
-  analyses: [{ ...analysisRoot, outputs }, ...analysisDocument.analyses.slice(1)],
+const sampleDocument = parseResolvedAnalysis({
+  schema_version: 'astra-tools.resolved-analysis.v1',
+  spec_version: '0.1.0',
+  notes: [],
+  analyses: [{
+    key: '', folder: '.', label: 'Sample outputs', declares: {}, tags: [],
+    inputs: [], decisions: [], outputs, findings: [], prior_insights: [], universes: [],
+  }],
   results: outputs.map((output) => ({ id: output.ref, output: output.ref, inputs: [], places: [] })),
-};
+});
 const renderArtifact: ArtifactRenderer = (output, { compact, result, status }) => {
   if (output.type !== 'metric') return null;
   const preview = metrics.find(({ label }) => label === output.label)?.preview;
@@ -82,6 +87,7 @@ export const CompactGrid = () => (
     statusReport={statusReport}
     sections={['outputs']}
     showOutline={false}
+    showHierarchy={false}
     renderArtifact={renderArtifact}
   />
 );
@@ -129,6 +135,21 @@ function OpenedProvenance(props: ComponentProps<typeof OutputProvenance>) {
   }, []);
   return <OutputProvenance ref={ref} {...props} />;
 }
+
+/** A clearly synthetic record used only in provenance component examples. */
+const sampleRun: ProvenanceRecord = {
+  address: 'bao_fit_plot#baseline',
+  spec_version: '0.1.0',
+  content_hash: 'sha256:example',
+  size: 128,
+  generated_by: {
+    finished: '2026-08-30T14:22:00Z',
+    commit: 'a1b2c3d4e5f678901234567890abcdef12345678',
+    environment: { iri: 'oci:example/environment' },
+    inputs: [{ entry: 'inputs.catalog', content_hash: 'sha256:example-input', size: 64 }],
+    runner: { id: 'example-runner', version: '0.4.2' },
+  },
+};
 
 export const Provenance = () => (
   <div className="playground-stack playground-frame" style={{ maxWidth: 420 }}>

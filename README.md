@@ -43,8 +43,17 @@ retain control of loading, files, network requests, routing, and state.
 
 ## Quick start
 
+Build this checkout against SDK rc2. From the `astra-ui` repository root:
+
 ```bash
-npm install @astra-spec/ui @astra-spec/sdk react react-dom
+npm ci
+npm pack --workspace @astra-spec/ui
+```
+
+In the consuming application, install the resulting tarball and the matching SDK:
+
+```bash
+npm install /path/to/astra-ui/astra-spec-ui-0.0.7.tgz @astra-spec/sdk@0.2.0-rc2 react@18 react-dom@18
 ```
 
 ```tsx
@@ -95,8 +104,7 @@ Import the layer you need, for example `@astra-spec/ui/components` or
 ## Development
 
 The workspace pins the published `@astra-spec/sdk@0.2.0-rc2` for astra-spec
-0.1.0rc3. To try this branch in another app, run `npm pack --workspace @astra-spec/ui`
-here and install the resulting tarball alongside `@astra-spec/sdk@0.2.0-rc2` in the app.
+0.1.0rc3.
 
 Requires Node.js 20 or newer. The playground loads the package stylesheet and
 nothing else, so it shows the package as a host gets it. Its theme switch sets
@@ -119,6 +127,7 @@ a committed resolved ASTRA project.
 | `npm run preview:build` | Build the static catalog into `packages/playground/dist` |
 | `npm run screenshots` | Build and capture all examples in light and dark |
 | `npm run preview:screenshots` | Capture the existing static build |
+| `npm run test:rendering` | Check rendering in Chromium with the shared stylesheet and locally available host stylesheets. Pass `-- /path/to/sibling-repos` to require all three integrations. |
 | `npm run check:consumers` | Type-check sibling consumers against the local package build |
 
 Screenshot capture requires Playwright Chromium (`npx playwright install chromium`).
