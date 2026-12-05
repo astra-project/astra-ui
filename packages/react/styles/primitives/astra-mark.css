@@ -1,0 +1,13 @@
+@layer astra.tokens, astra.base, astra.components, astra.views;
+
+@layer astra.components {
+  /* The ASTRA mark sits in a line like the kind glyphs: it keeps its size in
+   * a flex row and drops below the baseline to centre on the text. Its
+   * colours are set on the SVG itself, so outside a root it needs no rule.
+   */
+  :where(.astra-ui) .astra-mark {
+    display: inline-block;
+    flex: none;
+    vertical-align: -0.125em;
+  }
+}
