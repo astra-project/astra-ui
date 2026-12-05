@@ -243,6 +243,14 @@ its content and only places it, points at the trigger and coordinates hovering
 with the previews around it. Use it for content that brings its own card, such
 as the citation card a host already styles, opened from inside a record preview.
 
+Set in a page instead of a popover, a preview takes `framed`: it draws the frame
+the popover would give it, in the colour of its kind, so a record reads the same
+where it is placed as where it is referenced.
+
+```tsx
+<RecordPreview framed entry={{ kind: 'record', record: decision, analysis }} document={document} index={index} />
+```
+
 ### Artifact previews
 
 The UI package does not read artifact files. `ArtifactPreview` renders safe,

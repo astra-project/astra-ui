@@ -319,6 +319,18 @@ describe('RecordPreview', () => {
     expect(screen.getByText('Literature insight')).toBeTruthy();
   });
 
+  it('draws its own frame only when it is set in a page', () => {
+    const entry = {
+      kind: 'record' as const,
+      record: record<Decision>('decisions.method'),
+      analysis: analysisAt(fixtureDocument, 0),
+    };
+    const { rerender } = render(<RecordPreview {...shared} data-testid="preview" entry={entry} />);
+    expect(screen.getByTestId('preview').hasAttribute('data-framed')).toBe(false);
+    rerender(<RecordPreview {...shared} data-testid="preview" entry={entry} framed />);
+    expect(screen.getByTestId('preview').hasAttribute('data-framed')).toBe(true);
+  });
+
   it('routes all preview interface copy through label overrides', () => {
     const decision = record<Decision>('decisions.method');
     const localizedDecision: Decision = {
