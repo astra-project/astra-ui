@@ -1,19 +1,13 @@
 // Browser smoke test against the built playground and its real PDF.js worker.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { serveBuilt } from './serve-built.mjs';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
-const base = 'http://127.0.0.1:61002';
+const { base, close } = await serveBuilt();
 const output = new URL('../../../.cache/pdf-browser/', import.meta.url);
 const quote = 'A reproducible result appears on the final page.';
 
-// Detached, so the whole process group (npx, its shell, Ladle) can be killed at the end;
-// npm does not always forward a signal to the server it started.
-const server = spawn('npx', ['ladle', 'preview', '--port', '61002', '--host', '127.0.0.1'], {
-  cwd: new URL('..', import.meta.url), stdio: ['ignore', 'ignore', 'pipe'], shell: process.platform === 'win32', detached: process.platform !== 'win32',
-});
-server.stderr.on('data', (chunk) => process.stderr.write(chunk));
 // A hang anywhere fails the run instead of holding a CI runner until its job limit.
 setTimeout(() => { console.error('test-pdf: timed out after 10 minutes'); process.exit(1); }, 600_000).unref();
 
@@ -38,7 +32,7 @@ async function checkReader(browser, { story, width, theme }) {
   const workers = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('worker', (worker) => workers.push(worker));
-  await page.goto(`${base}/?story=${story}&mode=preview&theme=${theme}`);
+  await page.goto(`${base}?example=PaperPdfViewer/${story}&view=isolated&theme=${theme}`);
   await page.getByRole('status').filter({ hasText: '3 pages' }).waitFor();
   const locate = page.getByRole('button', { name: 'Locate source passage 1 in paper' });
   await locate.click();
@@ -86,7 +80,7 @@ async function checkRotation(browser, rotation) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${base}/?story=papers--rotated${rotation}&mode=preview`);
+  await page.goto(`${base}?example=PaperPdfViewer/rotated-${rotation}&view=isolated`);
   const mark = page.locator('[data-page="3"] mark');
   await mark.waitFor();
   assert.equal(await mark.textContent(), quote);
@@ -123,21 +117,13 @@ async function checkRotation(browser, rotation) {
 
 let browser;
 try {
-  let ready = false;
-  for (let attempt = 0; attempt < 120; attempt++) {
-    try { if ((await fetch(base)).ok) { ready = true; break; } } catch { /* Starting. */ }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  assert.ok(ready, 'The built playground starts');
   await mkdir(output, { recursive: true });
   browser = await chromium.launch();
-  await checkReader(browser, { story: 'papers--reader', width: 1280, theme: 'light' });
-  await checkReader(browser, { story: 'papers--reader', width: 640, theme: 'dark' });
-  await checkReader(browser, { story: 'papers--reader-with-worker', width: 1280, theme: 'light' });
+  await checkReader(browser, { story: 'reader', width: 1280, theme: 'light' });
+  await checkReader(browser, { story: 'reader', width: 640, theme: 'dark' });
+  await checkReader(browser, { story: 'worker-adapter', width: 1280, theme: 'light' });
   for (const rotation of [90, 180, 270]) await checkRotation(browser, rotation);
 } finally {
   await browser?.close();
-  if (process.platform === 'win32' || server.pid === undefined) server.kill('SIGTERM');
-  else process.kill(-server.pid, 'SIGTERM');
-  server.stderr.destroy();
+  await close();
 }

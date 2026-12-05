@@ -1,21 +1,15 @@
 import type { Decision, Output } from '@astra-spec/sdk/reports';
-import type { Story } from '@ladle/react';
 import { ArtifactPreview, DecisionDialog, OutputDialog, PaperDialog } from '@astra-spec/ui/components';
 import { collectInventoryPapers, decisionInsights, outputRelations, outputResult } from '@astra-spec/ui/model';
 import { DialogProvider } from '@astra-spec/ui/primitives';
 import { byRef } from './derive';
 import { analysisDocument, analysisRoot, defaultUniverse, index, loadPdfJs, paperMetadata, renderArtifact, statusReport } from './host';
 
-// The embedded shell is what jupyterlab-astra mounts. The demo paper preview
-// opens every record kind as a modal, so only what is specific to embedding
-// stays here: an artifact-bearing output, a metric, the paper body, and the
-// back trail.
-export default { title: 'Dialogs / Embedded' };
 
 const noop = () => undefined;
 
-export const OutputFigure: Story = () => {
-  const record = byRef<Output>(analysisDocument, 'outputs.bao_fit_plot');
+export const OutputFigure = () => {
+  const record = byRef<Output>(index, 'outputs.bao_fit_plot');
   const result = outputResult(index, record, defaultUniverse);
   return (
     <DialogProvider mode="embedded">
@@ -45,8 +39,8 @@ const renderMetric = (output: Output, { compact }: { compact: boolean }) => (
   />
 );
 
-export const OutputMetric: Story = () => {
-  const record = byRef<Output>(analysisDocument, 'reconstruction.outputs.mean_displacement_bgs_full');
+export const OutputMetric = () => {
+  const record = byRef<Output>(index, 'reconstruction.outputs.mean_displacement_bgs_full');
   return (
     <DialogProvider mode="embedded">
       <OutputDialog
@@ -63,7 +57,7 @@ export const OutputMetric: Story = () => {
   );
 };
 
-export const Paper: Story = () => {
+export const Paper = () => {
   const [paper] = collectInventoryPapers(analysisDocument, index, analysisRoot, paperMetadata);
   if (!paper) throw new Error('Fixture has no papers');
   return (
@@ -82,7 +76,7 @@ export const Paper: Story = () => {
 // The rail's decision picker only exists on a paper some decision cites, and
 // the first fixture paper is cited by none: without this story no screenshot
 // covers the picker, its decision mark, or the open action beside it.
-export const PaperInformingDecisions: Story = () => {
+export const PaperInformingDecisions = () => {
   const papers = collectInventoryPapers(analysisDocument, index, analysisRoot, paperMetadata);
   const paper = papers.find((candidate) => candidate.decisions.length > 1);
   if (!paper) throw new Error('Fixture has no paper informing more than one decision');
@@ -100,8 +94,8 @@ export const PaperInformingDecisions: Story = () => {
   );
 };
 
-export const WithBackTrail: Story = () => {
-  const record = byRef<Decision>(analysisDocument, 'decisions.broadband');
+export const WithBackTrail = () => {
+  const record = byRef<Decision>(index, 'decisions.broadband');
   return (
     <DialogProvider mode="embedded" backText="BAO fit plot">
       <DecisionDialog

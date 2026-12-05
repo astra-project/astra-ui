@@ -2,60 +2,77 @@
  * astra-ui token contract.
  *
  * Every custom property the components consume is declared here with a
- * literal default, at zero specificity. Override tokens on the `.astra-ui`
- * root with a later or unlayered rule, or on a descendant for a narrower
- * scope; normal cascade and inheritance rules apply. Themes only set values;
- * they never need to know component internals. Host integrations own theme
- * detection and select a built-in palette with
- * `data-astra-color-scheme="light|dark"`.
+ * default, at zero specificity. The defaults are the ASTRA brand: its colours
+ * and typefaces come from @astra-spec/brand, imported into the tokens layer so
+ * a host can override them as easily as the roles built on them.
+ *
+ * The tokens are declared on the document root, so every `.astra-ui` island
+ * and portal inherits them, and a host's overrides on `:root` reach them all.
+ * Override tokens on `:root` with a later or unlayered rule, or on an
+ * `.astra-ui` root or a descendant for a narrower scope; normal cascade and
+ * inheritance rules apply. Themes only set values; they never need to know
+ * component internals.
+ *
+ * The dark palette applies to the page when the root has the `dark` class,
+ * the convention of class-based theme switchers, or
+ * `data-astra-color-scheme="dark"`. The attribute on an `.astra-ui` root gives
+ * that island its own palette, `"light"` or `"dark"`, whatever the page uses.
+ * Such an island redeclares every token, so values derived from other tokens
+ * follow its palette, and overrides meant for it belong on the island.
  */
 @layer astra.tokens, astra.base, astra.components, astra.views;
+@import "@astra-spec/brand/colors.css" layer(astra.tokens);
+@import "@astra-spec/brand/fonts.css" layer(astra.tokens);
 
 @layer astra.tokens {
-  :where(.astra-ui) {
+  :where(:root, .astra-ui[data-astra-color-scheme]) {
     /* Surfaces */
-    --astra-color-canvas: #f8f7f3;
+    --astra-color-canvas: var(--astra-brand-light-ground);
     --astra-color-surface: #ffffff;
     --astra-color-surface-raised: #ffffff;
     --astra-color-surface-muted: #f1efe9;
-    --astra-color-header: #f8f7f3;
+    --astra-color-header: var(--astra-brand-light-ground);
     --astra-color-artifact-paper: #ffffff;
-    --astra-color-artifact-ink: #221f20;
+    --astra-color-artifact-ink: var(--astra-brand-light-ink);
 
     /* Text */
-    --astra-color-text: #221f20;
-    --astra-color-text-muted: #4e5a70;
+    --astra-color-text: var(--astra-brand-light-ink);
+    --astra-color-text-muted: var(--astra-brand-light-link);
     --astra-color-text-subtle: #796d61;
     /* Decorative glyphs only; this intentionally is not a text colour. */
     --astra-color-text-faint: #b8b0a8;
     --astra-color-eyebrow: #3f7280;
 
     /* Borders */
-    --astra-color-border-subtle: color-mix(in srgb, #8b7d70 10%, #f8f7f3);
-    --astra-color-border: color-mix(in srgb, #8b7d70 18%, #f8f7f3);
-    --astra-color-border-strong: color-mix(in srgb, #8b7d70 38%, #f8f7f3);
+    --astra-color-border-subtle: color-mix(in srgb, #8b7d70 10%, var(--astra-brand-light-ground));
+    --astra-color-border: color-mix(in srgb, #8b7d70 18%, var(--astra-brand-light-ground));
+    --astra-color-border-strong: var(--astra-brand-light-rule);
 
     /* Interaction */
-    --astra-color-accent: #4e5a70;
+    --astra-color-accent: var(--astra-brand-light-link);
     --astra-color-accent-contrast: #ffffff;
     --astra-color-link: var(--astra-color-accent);
     --astra-color-focus: #3f7280;
     --astra-color-danger: #a45a43;
     --astra-color-danger-soft: rgb(164 90 67 / 0.09);
 
+    /* The ASTRA mark's gold: its result star and the stroke up to it. */
+    --astra-color-mark-accent: var(--astra-brand-light-gold);
+
     /* Record kinds. These are ASTRA semantics, not host branding. */
-    --astra-color-kind-input: #4e5a70;
+    --astra-color-kind-input: var(--astra-brand-light-link);
     --astra-color-kind-analysis: #3f7280;
     --astra-color-kind-output: #3b7a73;
-    --astra-color-kind-decision: #a67c3c;
+    /* Gold is the brand's colour for the selected option, and so for decisions. */
+    --astra-color-kind-decision: var(--astra-brand-light-gold);
     --astra-color-kind-decision-ink: #765a2f;
     --astra-color-kind-finding: #a45a43;
     --astra-color-kind-insight: #8b7d70;
-    --astra-color-kind-insight-ink: #4e5a70;
-    --astra-color-kind-input-soft: rgb(78 90 112 / 0.1);
+    --astra-color-kind-insight-ink: var(--astra-brand-light-link);
+    --astra-color-kind-input-soft: color-mix(in srgb, var(--astra-brand-light-link) 10%, transparent);
     --astra-color-kind-analysis-soft: rgb(63 114 128 / 0.1);
     --astra-color-kind-output-soft: rgb(59 122 115 / 0.1);
-    --astra-color-kind-decision-soft: rgb(166 124 60 / 0.11);
+    --astra-color-kind-decision-soft: color-mix(in srgb, var(--astra-brand-light-gold) 11%, transparent);
     --astra-color-kind-finding-soft: rgb(164 90 67 / 0.1);
     --astra-color-kind-insight-soft: rgb(139 125 112 / 0.11);
 
@@ -65,14 +82,14 @@
     --astra-kind: var(--astra-color-accent);
 
     /* Typography */
-    --astra-font-ui: "Source Serif 4", Georgia, "Times New Roman", serif;
-    --astra-font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
-    --astra-font-heading: "Source Serif 4", Georgia, "Times New Roman", serif;
-    --astra-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --astra-font-ui: var(--astra-brand-font-label);
+    --astra-font-body: var(--astra-brand-font-body);
+    --astra-font-heading: var(--astra-brand-font-heading);
+    --astra-font-mono: var(--astra-brand-font-mono);
 
     /* Type scale. --astra-font-size is the default (md) step; the smaller
        steps cover chrome text — labels (sm), body-adjacent metadata (xs)
-       and badges/eyebrows/meta (2xs). The neutral theme uses an 11px floor:
+       and badges/eyebrows/meta (2xs). The scale uses an 11px floor:
        nothing legible renders below it. */
     --astra-font-size-2xs: 11px;
     --astra-font-size-xs: 12px;
@@ -102,40 +119,42 @@
     --astra-z-fullscreen: 10000;
   }
 
-  /* Dark palette: explicit opt-in by the integrating host. */
-  :where(.astra-ui[data-astra-color-scheme="dark"]) {
-    --astra-color-canvas: #171614;
-    --astra-color-surface: #1e1d1a;
-    --astra-color-surface-raised: #272520;
-    --astra-color-surface-muted: #302d27;
-    --astra-color-header: #302d27;
-    --astra-color-artifact-paper: #f8f7f3;
-    --astra-color-artifact-ink: #221f20;
-    --astra-color-text: #f2eee7;
-    --astra-color-text-muted: #c4bdb2;
+  /* Dark palette. Surfaces and rules step from the brand's dark ground
+     toward its ink. */
+  :where(:root.dark, :root[data-astra-color-scheme="dark"], .astra-ui[data-astra-color-scheme="dark"]) {
+    --astra-color-canvas: var(--astra-brand-dark-ground);
+    --astra-color-surface: color-mix(in srgb, var(--astra-brand-dark-ink) 4%, var(--astra-brand-dark-ground));
+    --astra-color-surface-raised: color-mix(in srgb, var(--astra-brand-dark-ink) 7%, var(--astra-brand-dark-ground));
+    --astra-color-surface-muted: color-mix(in srgb, var(--astra-brand-dark-ink) 10%, var(--astra-brand-dark-ground));
+    --astra-color-header: color-mix(in srgb, var(--astra-brand-dark-ink) 10%, var(--astra-brand-dark-ground));
+    --astra-color-artifact-paper: var(--astra-brand-light-ground);
+    --astra-color-artifact-ink: var(--astra-brand-light-ink);
+    --astra-color-text: var(--astra-brand-dark-ink);
+    --astra-color-text-muted: var(--astra-brand-dark-link);
     --astra-color-text-subtle: #a39b90;
     --astra-color-text-faint: #777168;
     --astra-color-eyebrow: #86adb7;
-    --astra-color-border-subtle: #302d28;
-    --astra-color-border: #3b3731;
-    --astra-color-border-strong: #514b42;
-    --astra-color-accent: #aeb8ca;
-    --astra-color-accent-contrast: #171614;
+    --astra-color-border-subtle: color-mix(in srgb, var(--astra-brand-dark-ink) 10%, var(--astra-brand-dark-ground));
+    --astra-color-border: color-mix(in srgb, var(--astra-brand-dark-ink) 14%, var(--astra-brand-dark-ground));
+    --astra-color-border-strong: var(--astra-brand-dark-rule);
+    --astra-color-accent: var(--astra-brand-dark-link);
+    --astra-color-accent-contrast: var(--astra-brand-dark-ground);
     --astra-color-focus: #86adb7;
     --astra-color-danger: #d6927d;
     --astra-color-danger-soft: rgb(214 146 125 / 0.13);
-    --astra-color-kind-input: #aeb8ca;
+    --astra-color-mark-accent: var(--astra-brand-dark-gold);
+    --astra-color-kind-input: var(--astra-brand-dark-link);
     --astra-color-kind-analysis: #86adb7;
     --astra-color-kind-output: #79b6ae;
-    --astra-color-kind-decision: #d8b477;
-    --astra-color-kind-decision-ink: #d8b477;
+    --astra-color-kind-decision: var(--astra-brand-dark-gold);
+    --astra-color-kind-decision-ink: var(--astra-brand-dark-gold);
     --astra-color-kind-finding: #d6927d;
     --astra-color-kind-insight: #c2b5a9;
     --astra-color-kind-insight-ink: #c2b5a9;
-    --astra-color-kind-input-soft: rgb(174 184 202 / 0.15);
+    --astra-color-kind-input-soft: color-mix(in srgb, var(--astra-brand-dark-link) 15%, transparent);
     --astra-color-kind-analysis-soft: rgb(134 173 183 / 0.15);
     --astra-color-kind-output-soft: rgb(121 182 174 / 0.14);
-    --astra-color-kind-decision-soft: rgb(216 180 119 / 0.14);
+    --astra-color-kind-decision-soft: color-mix(in srgb, var(--astra-brand-dark-gold) 14%, transparent);
     --astra-color-kind-finding-soft: rgb(214 146 125 / 0.15);
     --astra-color-kind-insight-soft: rgb(194 181 169 / 0.15);
     --astra-shadow-raised: 0 5px 18px rgb(0 0 0 / 0.38);

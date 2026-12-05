@@ -109,10 +109,9 @@ describe('PreviewPopover', () => {
         kind="finding"
         data-slot="host-preview"
         portalProps={{
-          className: 'lightcone-brand host-scope',
+          className: 'acme-brand host-scope',
           'data-slot': 'host-portal',
           'data-astra-color-scheme': 'dark',
-          'data-lightcone-color-scheme': 'dark',
           'data-acme-color-scheme': 'dark',
         }}
         trigger={
@@ -132,10 +131,9 @@ describe('PreviewPopover', () => {
 
     const portal = document.querySelector('.astra-preview-popover-portal');
     expect(portal?.classList.contains('astra-ui')).toBe(true);
-    expect(portal?.classList.contains('lightcone-brand')).toBe(true);
+    expect(portal?.classList.contains('acme-brand')).toBe(true);
     expect(portal?.getAttribute('data-slot')).toBe('host-portal');
     expect(portal?.getAttribute('data-astra-color-scheme')).toBe('dark');
-    expect(portal?.getAttribute('data-lightcone-color-scheme')).toBe('dark');
     expect(portal?.getAttribute('data-acme-color-scheme')).toBe('dark');
     expect(screen.getByRole('dialog').dataset.slot).toBe('host-preview');
     expect(screen.getByRole('dialog').dataset.kind).toBe('finding');

@@ -1,0 +1,60 @@
+import { Inventory } from '@astra-spec/ui/views';
+import { PreviewPopover, InlineReference } from '@astra-spec/ui/primitives';
+import { FindingDialog, InputDialog, InsightDialog, RecordDialog, RecordPreview } from '@astra-spec/ui/components';
+import type { Input, Insight } from '@astra-spec/sdk/reports';
+import { findingEvidence, informedDecisions } from '@astra-spec/ui/model';
+import { useState, type ReactNode } from 'react';
+import { byRef } from './derive';
+import { analysisDocument, analysisRoot, index, renderArtifact } from './host';
+
+export function DecisionPreview() {
+  const record = analysisRoot.decisions[0];
+  if (!record) throw new Error('Missing decision fixture');
+  return <RecordPreview document={analysisDocument} index={index} entry={{ kind: 'record', analysis: analysisRoot, record }} />;
+}
+
+export function HoverPreview() {
+  return <PreviewPopover label="Decision preview" kind="decision" defaultOpen
+    trigger={<InlineReference kind="decision">Method choice</InlineReference>}>
+    <DecisionPreview />
+  </PreviewPopover>;
+}
+
+function sectionExample(section: 'decisions' | 'inputs' | 'findings' | 'papers') {
+  return function Section() {
+    return <Inventory document={analysisDocument} sections={[section]} showOutline={false}
+      showHierarchy={false} renderArtifact={renderArtifact} />;
+  };
+}
+
+export const Decisions = sectionExample('decisions');
+export const Inputs = sectionExample('inputs');
+export const Findings = sectionExample('findings');
+export const Papers = sectionExample('papers');
+
+const input = byRef<Input>(index, 'inputs.desi_fiducial_cosmology');
+const finding = byRef<Insight>(index, 'findings.bao_peak_sharpens_post_recon');
+const insight = byRef<Insight>(index, 'prior_insights.fog_decoupled_from_wiggles_fiducial');
+
+function Embedded({ children }: { children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return open ? children(() => setOpen(false)) : <button onClick={() => setOpen(true)}>Open details</button>;
+}
+
+export const InputExample = () => <Embedded>{close =>
+  <InputDialog mode="embedded" record={input} onClose={close} />}
+</Embedded>;
+export const FindingExample = () => <Embedded>{close =>
+  <FindingDialog mode="embedded" record={finding} evidence={findingEvidence(index, finding)} renderArtifact={renderArtifact} onClose={close} />}
+</Embedded>;
+export const InsightExample = () => <Embedded>{close =>
+  <InsightDialog mode="embedded" record={insight} decisions={informedDecisions(analysisDocument, insight)} onClose={close} />}
+</Embedded>;
+
+export function ModalRecord() {
+  const [open, setOpen] = useState(true);
+  return open
+    ? <RecordDialog entry={{ kind: 'record', ref: input.ref, analysisKey: analysisRoot.key }}
+        document={analysisDocument} index={index} onClose={() => setOpen(false)} />
+    : <button onClick={() => setOpen(true)}>Open input</button>;
+}

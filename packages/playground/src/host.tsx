@@ -6,7 +6,6 @@ import {
   selectResult,
   type Output,
   type Result,
-  type ProvenanceRecord,
 } from '@astra-spec/sdk/reports';
 import { ArtifactPreview, type ArtifactRenderer } from '@astra-spec/ui/components';
 import { resultStatus } from '@astra-spec/ui/model';
@@ -111,20 +110,6 @@ export const paperMetadata = {
   '10.48550/arxiv.2404.03000': {
     title: 'DESI 2024 III: Baryon Acoustic Oscillations from Galaxies and Quasars',
     authors: 'DESI Collaboration',
-  },
-};
-/** A clearly synthetic record used only in provenance component stories. */
-export const sampleRun: ProvenanceRecord = {
-  address: 'bao_fit_plot#baseline',
-  spec_version: '0.1.0',
-  content_hash: 'sha256:example',
-  size: 128,
-  generated_by: {
-    finished: '2026-08-30T14:22:00Z',
-    commit: 'a1b2c3d4e5f678901234567890abcdef12345678',
-    environment: { iri: 'oci:example/environment' },
-    inputs: [{ entry: 'inputs.catalog', content_hash: 'sha256:example-input', size: 64 }],
-    runner: { id: 'example-runner', version: '0.4.2' },
   },
 };
 export { loadPdfJs } from './pdf-runtime';

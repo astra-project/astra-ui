@@ -200,8 +200,8 @@ function PreviewPopoverInner({
     ? (automaticPortalRoot ?? undefined)
     : portalRoot;
   const portalRootReady = portalRoot !== undefined || automaticPortalRoot !== undefined;
-  // A nested, unschemed `.astra-ui` would redeclare the base tokens and mask
-  // theme overrides inherited from an explicitly scoped portal mount.
+  // A nested `.astra-ui` would repaint its surface and reset the body font
+  // over the scope the portal mounts into.
   const inheritsAstraScope = portalProps === undefined &&
     typeof HTMLElement !== 'undefined' &&
     resolvedPortalRoot instanceof HTMLElement &&

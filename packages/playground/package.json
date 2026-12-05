@@ -4,15 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "ladle serve",
-    "build": "ladle build",
-    "fixture": "node scripts/resolve-fixture.mjs"
+    "dev": "vite --port 61000",
+    "build": "vite build"
   },
   "devDependencies": {
     "@astra-spec/ui": "file:../react",
-    "@ladle/react": "^5.0.0",
-    "@lightcone-research/brand": "0.0.3",
     "pdfjs-dist": "4.8.69",
-    "playwright": "^1.62.1"
+    "playwright": "^1.62.1",
+    "vite": "^6.4.3"
   }
 }

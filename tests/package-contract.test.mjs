@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 
 const root = new URL('..', import.meta.url);
@@ -44,6 +45,30 @@ function ruleBody(css, marker) {
 const tokenValues = (body) => new Map([...body.matchAll(/^\s*(--astra-[a-z0-9-]+):\s*([^;]+);/gm)]
   .map(([, name, value]) => [name, value.trim()]));
 
+// The brand primitives the token defaults compose, as the installed @astra-spec/brand declares them.
+async function brandTokens() {
+  const require = createRequire(new URL('package.json', packageRoot));
+  const sheets = await Promise.all(['@astra-spec/brand/colors.css', '@astra-spec/brand/fonts.css']
+    .map((id) => readFile(require.resolve(id), 'utf8')));
+  return tokenValues(sheets.join('\n'));
+}
+
+// Resolve a token value to #rrggbb through var() references and sRGB color-mix().
+function resolveColor(value, scope) {
+  const reference = value.match(/^var\((--astra-[a-z0-9-]+)\)$/);
+  if (reference) {
+    assert.ok(scope.has(reference[1]), `${reference[1]} is not declared`);
+    return resolveColor(scope.get(reference[1]), scope);
+  }
+  const mix = value.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+(?:\.\d+)?)%,\s*(.+)\)$/);
+  if (!mix) return value;
+  const [first, second] = [mix[1], mix[3]].map((color) => resolveColor(color, scope).slice(1).match(/../g)
+    .map((channel) => Number.parseInt(channel, 16)));
+  const weight = Number(mix[2]) / 100;
+  return `#${first.map((channel, index) => Math.round(channel * weight + second[index] * (1 - weight))
+    .toString(16).padStart(2, '0')).join('')}`;
+}
+
 function relativeLuminance(hex) {
   assert.match(hex, /^#[0-9a-f]{6}$/i, `${hex} is not a six-digit sRGB colour`);
   const [red, green, blue] = hex.slice(1).match(/../g)
@@ -71,10 +96,11 @@ test('the package declares its host peers and presentation dependencies explicit
   assert.equal(manifest.peerDependencies.react, '>=18 <20');
   assert.equal(manifest.peerDependencies['react-dom'], '>=18 <20');
   assert.deepEqual(manifest.dependencies, {
+    '@astra-spec/brand': '^0.1.0',
     '@floating-ui/react': '^0.27.20',
     katex: '^0.16.47',
     'react-zoom-pan-pinch': '^4.2.0',
-  }, 'Floating UI positions previews, KaTeX typesets math, and react-zoom-pan-pinch handles figure gestures');
+  }, 'The ASTRA brand supplies the default palette and faces, Floating UI positions previews, KaTeX typesets math, and react-zoom-pan-pinch handles figure gestures');
   assert.equal(manifest.scripts.prepack, 'npm run build');
   assert.ok(manifest.files.includes('LICENSE'));
   assert.ok(manifest.files.includes('src'), 'source ships for go-to-definition');
@@ -201,7 +227,10 @@ test('every token the styles and playground consume is declared with a default',
     'playground tokens without a default in tokens.css'
   );
   const consumedByTokens = new Set([...stripComments(tokens).matchAll(/var\((--astra-[a-z0-9-]+)/g)].map(([, name]) => name));
-  assert.deepEqual([...consumedByTokens].filter((name) => !declared.has(name)), [], 'tokens.css composes only ASTRA role tokens it declares');
+  const brand = await brandTokens();
+  assert.deepEqual([...consumedByTokens].filter((name) => !declared.has(name) && !brand.has(name)), [],
+    'tokens.css composes only the role tokens it declares and the primitives @astra-spec/brand declares');
+  assert.doesNotMatch(css, /--astra-brand-/, 'components consume role tokens, never brand primitives');
   const unused = [...declared].filter((name) => !consumed.has(name) && !consumedByTokens.has(name) && !source.includes(`'${name}'`));
   assert.deepEqual(unused, [], 'tokens declared in tokens.css that nothing consumes');
   assert.doesNotMatch(css, /--astra-(ink|canvas|panel|raised|rule|muted|label|serif)\b/, 'components consume role names only');
@@ -210,13 +239,15 @@ test('every token the styles and playground consume is declared with a default',
 test('subtle text meets WCAG AA against the built-in canvas and surface', async () => {
   const css = await readFile(new URL('tokens.css', stylesDirectory), 'utf8');
   const schemes = [
-    ['light', tokenValues(ruleBody(css, ':where(.astra-ui) {'))],
-    ['dark', tokenValues(ruleBody(css, ':where(.astra-ui[data-astra-color-scheme="dark"])'))],
+    ['light', tokenValues(ruleBody(css, ':where(:root, .astra-ui[data-astra-color-scheme]) {'))],
+    ['dark', tokenValues(ruleBody(css, ':where(:root.dark, :root[data-astra-color-scheme="dark"], .astra-ui[data-astra-color-scheme="dark"])'))],
   ];
+  const brand = await brandTokens();
   for (const [scheme, values] of schemes) {
-    const foreground = values.get('--astra-color-text-subtle');
+    const scope = new Map([...brand, ...values]);
+    const foreground = resolveColor(values.get('--astra-color-text-subtle'), scope);
     for (const backgroundToken of ['--astra-color-canvas', '--astra-color-surface']) {
-      const background = values.get(backgroundToken);
+      const background = resolveColor(values.get(backgroundToken), scope);
       const ratio = contrastRatio(foreground, background);
       assert.ok(ratio >= 4.5, `${scheme} text-subtle on ${backgroundToken} is ${ratio.toFixed(2)}:1; expected at least 4.5:1`);
     }
@@ -225,12 +256,12 @@ test('subtle text meets WCAG AA against the built-in canvas and surface', async 
 
 test('the colour-scheme contract is explicit and host-neutral', async () => {
   const css = stripComments(await readFile(new URL('tokens.css', stylesDirectory), 'utf8'));
-  const darkMarker = ':where(.astra-ui[data-astra-color-scheme="dark"])';
-  const darkStart = css.indexOf(darkMarker);
-  assert.notEqual(darkStart, -1, 'the dark palette has a public selector');
-  const darkSelector = css.slice(darkStart, css.indexOf('{', darkStart)).trim();
-  assert.equal(darkSelector, darkMarker, 'only the explicit ASTRA dark attribute selects the dark palette');
-  assert.equal([...css.matchAll(/data-astra-color-scheme/g)].length, 1, 'tokens.css has no implicit or competing scheme selectors');
+  const selectors = [...css.matchAll(/([^{};]+)\{/g)].map(([, selector]) => selector.trim())
+    .filter((selector) => !selector.startsWith('@'));
+  assert.deepEqual(selectors, [
+    ':where(:root, .astra-ui[data-astra-color-scheme])',
+    ':where(:root.dark, :root[data-astra-color-scheme="dark"], .astra-ui[data-astra-color-scheme="dark"])',
+  ], 'tokens live on the root, with one base palette and one dark palette; an island attribute overrides the page');
   assert.doesNotMatch(css, /(?:data-jp-|--jp-|\.jp-|vscode|--vscode-|forced-colors)/i,
     'tokens.css contains no JupyterLab, VS Code, or forced-colour host adapter');
 
@@ -241,16 +272,17 @@ test('the colour-scheme contract is explicit and host-neutral', async () => {
       `${name} documents the explicit light scheme`);
     assert.match(documentation, /or `"dark"`/,
       `${name} documents the explicit dark scheme`);
-    assert.match(documentation, /integration[s]?\s+map[s]?\s+(?:its|their)\s+host theme to\s+this attribute/i,
+    assert.match(documentation, /integrations?\s+(?:whose\s+host\s+marks\s+its\s+theme\s+differently\s+)?maps?\s+(?:its|their)\s+host\s+theme\s+to\s+this\s+attribute/i,
       `${name} assigns host theme detection to integrations`);
+    assert.match(documentation, /root\s+has\s+the\s+`dark`\s+class/, `${name} documents the root dark class`);
     assert.doesNotMatch(documentation, /JupyterLab|VS Code|forced.colou?r/i,
       `${name} keeps the public theme contract host-neutral`);
   }
 });
 
-test('the playground opts into its external brand explicitly', async () => {
+test('the playground shows the package as a host gets it', async () => {
   const provider = await readFile(
-    new URL('../packages/playground/.ladle/components.tsx', import.meta.url),
+    new URL('../packages/playground/src/main.tsx', import.meta.url),
     'utf8'
   );
   const manifest = JSON.parse(await readFile(
@@ -258,20 +290,22 @@ test('the playground opts into its external brand explicitly', async () => {
     'utf8'
   ));
 
-  assert.ok(manifest.devDependencies['@lightcone-research/brand']);
-  assert.match(provider, /import\('@lightcone-research\/brand\/adapters\/astra\.css'\)/);
+  assert.deepEqual(
+    Object.keys(manifest.devDependencies).filter((name) => /brand/.test(name)),
+    [],
+    'the playground loads no brand beyond the one the package bundles'
+  );
+  assert.deepEqual(
+    [...provider.matchAll(/^import\s+'([^']+\.css)'/gm)].map(([, sheet]) => sheet),
+    ['@astra-spec/ui/styles.css', './playground.css'],
+    'the playground imports the package bundle and its own chrome only'
+  );
   assert.match(
     provider,
-    /\? 'astra-ui lightcone-brand playground-root'/,
-    'the branded playground adds the brand scope to its ASTRA root'
+    /document\.documentElement\.dataset\.astraColorScheme = scheme/,
+    'the theme switch drives the page-level scheme, so portals follow it'
   );
-  assert.match(provider, /data-astra-color-scheme=\{scheme\}/);
-  assert.match(
-    provider,
-    /data-lightcone-color-scheme=\{brand \? scheme : undefined\}/,
-    'the playground only sets the generic Lightcone scheme contract when its brand is active'
-  );
-  assert.doesNotMatch(provider, /data-astra-theme/);
+  assert.doesNotMatch(provider, /data-astra-theme|import\(/);
 });
 
 test('styles are layered, scoped with :where, and free of theme or host selectors', async () => {
@@ -297,7 +331,7 @@ test('styles are layered, scoped with :where, and free of theme or host selector
   // primitives.css follows the legacy source order (surface-header before dialog, ...).
   const primitives = await readFile(new URL('primitives.css', packageRoot), 'utf8');
   const imports = [...primitives.matchAll(/@import "\.\/styles\/primitives\/([a-z-]+)\.css"/g)].map(([, name]) => name);
-  assert.deepEqual(imports, ['kind', 'surface-header', 'badge', 'button', 'preview-popover', 'tooltip', 'dialog', 'detail-layout', 'relation-list', 'count-heading', 'record-list', 'empty-state', 'prose', 'kind-glyph', 'inline-reference'], 'primitives.css import order is part of the cascade');
+  assert.deepEqual(imports, ['kind', 'surface-header', 'badge', 'button', 'preview-popover', 'tooltip', 'dialog', 'detail-layout', 'relation-list', 'count-heading', 'record-list', 'empty-state', 'prose', 'kind-glyph', 'astra-mark', 'inline-reference'], 'primitives.css import order is part of the cascade');
   const components = await readFile(new URL('components.css', packageRoot), 'utf8');
   assert.match(components, /@import "\.\/styles\/components\/record-preview\.css";/, 'components.css ships record preview styles');
 });

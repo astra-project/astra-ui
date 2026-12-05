@@ -1,13 +1,12 @@
-import type { Story } from '@ladle/react';
 import { useEffect, useState } from 'react';
 
-export default { title: 'Theme' };
 
 const COLOR_TOKENS = [
   'canvas', 'surface', 'surface-raised', 'surface-muted', 'header', 'artifact-paper', 'artifact-ink',
   'text', 'text-muted', 'text-subtle', 'text-faint', 'eyebrow',
   'border-subtle', 'border', 'border-strong',
   'accent', 'accent-soft', 'accent-contrast', 'link', 'focus', 'danger', 'danger-soft',
+  'mark-accent',
   'kind-input', 'kind-analysis', 'kind-output', 'kind-decision', 'kind-decision-ink', 'kind-finding', 'kind-insight', 'kind-insight-ink',
   'kind-input-soft', 'kind-analysis-soft', 'kind-output-soft', 'kind-decision-soft', 'kind-finding-soft', 'kind-insight-soft',
 ].map((name) => `--astra-color-${name}`);
@@ -26,7 +25,7 @@ function useResolved(tokens: string[]) {
 }
 
 /** Every colour token with its resolved value under the active theme. */
-export const Colors: Story = () => {
+export const Colors = () => {
   const values = useResolved(COLOR_TOKENS);
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(16rem, 1fr))', gap: '0.75rem' }}>
@@ -45,7 +44,7 @@ export const Colors: Story = () => {
 };
 
 /** The four font roles. */
-export const Typography: Story = () => {
+export const Typography = () => {
   const values = useResolved(FONT_TOKENS);
   return (
     <div style={{ display: 'grid', gap: '1rem' }}>

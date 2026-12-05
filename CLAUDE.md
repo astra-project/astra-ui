@@ -4,13 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `@astra-spec/ui` — composable, themable React components that render a `ResolvedAnalysis`
 from `@astra-spec/sdk`. npm workspaces: `packages/react` (the published package),
-`packages/playground` (private Ladle workspace) and `packages/preview` (private; renders the demo
-paper against the local package). Node >= 20.
+`packages/playground` (private component catalog). Browser capture scripts live in `packages/playground/scripts`. Node >= 20.
 
 ## Commands
 
 ```bash
-npm install              # installs the published Lightcone brand used by the playground
+npm install
 npm run check            # lint + typecheck (+react19) + node tests + vitest; CI runs this, then test:pdf
 npm run test:pdf         # build + static playground + Playwright: PDF reading with a real worker in Chromium
 npm run build            # tsc only, packages/react/src -> dist (CSS is hand-written, never built)
@@ -21,7 +20,7 @@ npm run lint             # eslint . (typed rules on packages/react/src, plain ru
 ```
 
 `test:pdf` needs `npx playwright install chromium` once; it drives `packages/playground/scripts/test-pdf.mjs`
-against the built Ladle playground and asserts on the default English `labels.pdf` strings.
+against the built component catalog and asserts on the default English `labels.pdf` strings.
 
 Two test runners, both importing the **built** `dist`, so build first when invoking them directly:
 
@@ -40,28 +39,18 @@ hand-written minimal `ResolvedAnalysis`). `tests/dom/*.test.tsx` are interaction
 Playground, screenshots, and the sibling consumers:
 
 ```bash
-npm run playground                     # Ladle on http://localhost:61000, with the Lightcone brand
-VITE_ASTRA_THEME=none npm run playground   # unthemed, package defaults only
-npm run screenshots                    # build + static Ladle build + Playwright: every story light+dark @1280x900
-node packages/preview/screenshot.mjs stories --filter <substring> --width 960
-npm run preview:screenshots            # every page of packages/preview/dist, light+dark, 1280/960/640, hover + dialogs
-npm run check:consumers                # typecheck ../jupyterlab-lightcone, ../vscode-astra, ../astra-theme2 against this dist
-npm run fixture --workspace astra-ui-playground [projectRoot]   # regenerate fixtures/desi.json (default: the preview's pinned content clone)
-node scripts/tokens-doc.mjs            # regenerate packages/react/TOKENS.md from styles/tokens.css
-npm run preview                        # demo paper via astra-theme + MySTRA against the working tree, on :4310
-node packages/preview/build.mjs --theme ../astra-theme --content ../myst_proto --serve   # local checkouts
+npm run preview                        # component catalog on http://localhost:61000
+npm run preview:build                  # static build in packages/playground/dist
+npm run screenshots                    # build and capture all examples in both themes
+npm run check:consumers                # type-check sibling integrations
+node scripts/tokens-doc.mjs            # regenerate the token reference
 ```
 
-`packages/preview/build.mjs` packs `@astra-spec/ui`, installs the tarball into a copy of astra-theme,
-builds the article template, points the demo project's `myst.yml` at it and runs `myst build --html`.
-`packages/preview/refs.json` pins the theme, content and plugin; `.github/workflows/preview.yml` runs
-the same script on every PR, deploys the export to Vercel, and uploads paper + story screenshots to
-Argos for a diff against the merge base (see `packages/preview/README.md`). `--mystra` also takes a
-MySTRA checkout or git ref and bundles it. `continuous-release.yml` produces installable
-review builds. The workspace, paper and playground use the published
-`@astra-spec/sdk@0.2.0-rc2` for astra-spec 0.1.0rc3.
+The catalog imports the workspace package and uses local fixtures. The Preview workflow deploys
+the static catalog and sends screenshots to Argos. See `packages/playground/README.md`.
+Continuous release produces installable review builds.
 
-Screenshots need `npx playwright install chromium` once and land under `packages/preview/screenshots/`.
+Screenshots need `npx playwright install chromium` once and land under `packages/playground/screenshots/catalog/`.
 There is no local baseline: Argos on the PR is the comparison.
 
 ## Architecture
@@ -130,15 +119,17 @@ mapping is not one-to-one with sources (see the README table). Rules live in
 `@layer astra.tokens, astra.base, astra.components, astra.views` and are scoped `:where(.astra-ui)`,
 so unlayered host CSS wins at any specificity. Components consume only role-named tokens
 (`--astra-color-*`, `--astra-font-*`, `--astra-radius-*`, `--astra-space-*`) declared with light and
-dark defaults in `styles/tokens.css`; a theme is a set of overrides on `.astra-ui`, and dark mode is
-`data-astra-color-scheme="dark"`. The bundles nest
+dark defaults in `styles/tokens.css` on the document root, so islands and portals inherit them; a
+theme is a set of overrides on `:root` or one island. The page is dark when the root has the `dark`
+class or `data-astra-color-scheme="dark"`; the attribute on an `.astra-ui` root gives that island its
+own palette. The defaults are the ASTRA brand: `tokens.css` imports
+`@astra-spec/brand`'s colours and fonts into `astra.tokens` and composes its `--astra-brand-*`
+primitives; component sheets never reference those primitives directly. The bundles nest
 (`primitives.css` ⊂ `components.css` ⊂ `blocks.css` ⊂ `views.css` = `styles.css`) and **their import
 order is part of the cascade**. Browser floor: Chrome 111, Safari 16.2, Firefox 113.
 
-The playground's branded mode imports
-`@lightcone-research/brand/adapters/astra.css`, adds the `.lightcone-brand`
-scope, and sets `data-lightcone-color-scheme` alongside ASTRA's independent
-scheme attribute. Its unbranded mode sets only `data-astra-color-scheme`.
+The playground loads `styles.css` and nothing else, so it shows the package as a host gets it. Its
+theme switch sets `data-astra-color-scheme` on the document root, which portals follow too.
 
 ## Invariants the tests enforce
 
@@ -146,7 +137,7 @@ scheme attribute. Its unbranded mode sets only `data-astra-color-scheme`.
 working around one. It checks that:
 
 - layers never import upwards, and `src/` contains no resolver/session/host code; `katex` is
-  imported exactly once, by `primitives/prose.tsx`, and is the package's only dependency;
+  imported exactly once, by `primitives/prose.tsx`, and the dependency list is asserted;
 - the exported names of every layer match `tests/exports.snapshot.json` — update that file
   deliberately in the same commit as an API change;
 - `package.json` exports, `files` (which ships `src`), and the pinned peer ranges
@@ -194,5 +185,5 @@ there (not CI's 22) because OIDC publishing needs npm >= 11.5.1.
 - Modifier selectors must stay specificity-neutral: `.block:where([data-x])`, not `.block[data-x]`.
   `:is(a, b)` takes its most specific argument's specificity — keep such lists intact in one file.
 - `packages/react/TOKENS.md` is generated; edit `styles/tokens.css` and rerun `scripts/tokens-doc.mjs`.
-- The playground is the fastest way to see a change (`packages/playground/src/*.stories.tsx`, host
+- The playground is the fastest way to see a change (`packages/playground/src/*.examples.tsx`, host
   wiring in `src/host.tsx`, real resolved analysis in `fixtures/desi.json`).

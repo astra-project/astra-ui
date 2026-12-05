@@ -1,9 +1,7 @@
-import type { Story } from '@ladle/react';
 import { InlineReference, KindGlyph } from '@astra-spec/ui/primitives';
 
-export default { title: 'Editorial' };
 
-export const InlineReferences: Story = () => (
+export const InlineReferences = () => (
   <div style={{ maxWidth: 640, font: '17px/1.72 var(--astra-font-body)' }}>
     <p>
       The <InlineReference kind="input">catalogue</InlineReference> supports our{' '}
@@ -23,10 +21,10 @@ export const InlineReferences: Story = () => (
 );
 
 /** The surrounding label size/colour must not redefine a kind's identity. */
-export const KindGlyphs: Story = () => (
+export const KindGlyphs = () => (
   <div style={{ display: 'grid', gap: 16 }}>
     {(['analysis', 'input', 'decision', 'output', 'finding', 'prior_insight', 'paper'] as const).map(kind => (
-      <div key={kind} style={{ display: 'grid', gridTemplateColumns: '240px 240px', alignItems: 'baseline' }}>
+      <div key={kind} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 240px))', alignItems: 'baseline' }}>
         <span style={{ font: '17px/1.72 var(--astra-font-body)' }}>
           <InlineReference kind={kind}>{kind}</InlineReference>
         </span>

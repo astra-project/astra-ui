@@ -31,7 +31,7 @@ function createPdf(rotation = 0) {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return pdf;
 }
-const directory = new URL('../public/papers/', import.meta.url);
+const directory = new URL('../assets/papers/', import.meta.url);
 await mkdir(directory, { recursive: true });
 await writeFile(new URL('navigation.pdf', directory), createPdf());
 for (const rotation of [90, 180, 270]) {

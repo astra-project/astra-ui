@@ -1,8 +1,4 @@
-import type { Story } from '@ladle/react';
-import type { Output } from '@astra-spec/sdk/reports';
-import { ArtifactPreview } from '@astra-spec/ui/components';
 import {
-  Badge,
   Button,
   IconButton,
   CountHeading,
@@ -12,14 +8,11 @@ import {
   RelationList,
   SurfaceHeader,
 } from '@astra-spec/ui/primitives';
-import { byRef } from './derive';
-import { analysisDocument , fixtureArtifact , analysisRoot } from './host';
-
-export default { title: 'Primitives' };
+import { analysisRoot } from './host';
 
 const noop = () => undefined;
 
-export const Buttons: Story = () => (
+export const Buttons = () => (
   <div className="playground-stack">
     <div className="playground-row">
       <Button variant="primary">Primary</Button>
@@ -27,27 +20,14 @@ export const Buttons: Story = () => (
       <Button variant="quiet">Quiet</Button>
       <Button tone="accent">Accent</Button>
       <Button disabled>Disabled</Button>
+      <Button asChild><a href="?">Catalog</a></Button>
       <Button size="small">Small</Button>
       <IconButton label="Close">×</IconButton>
     </div>
   </div>
 );
 
-export const Badges: Story = () => (
-  <div className="playground-row">
-    <Badge>Neutral</Badge>
-    <Badge kind="input">Input</Badge>
-    <Badge kind="decision">Decision</Badge>
-    <Badge kind="output">Output</Badge>
-    <Badge kind="finding">Finding</Badge>
-    <Badge kind="prior_insight">Insight</Badge>
-    <Badge status="ready">ready</Badge>
-    <Badge status="stale">stale</Badge>
-    <Badge tone="universe">baseline</Badge>
-  </div>
-);
-
-export const Headers: Story = () => (
+export const Headers = () => (
   <div className="playground-stack playground-frame">
     <SurfaceHeader
       kind="output"
@@ -61,25 +41,7 @@ export const Headers: Story = () => (
   </div>
 );
 
-export const Artifacts: Story = () => {
-  const figure = byRef<Output>(analysisDocument, 'outputs.bao_fit_plot');
-  const table = byRef<Output>(analysisDocument, 'outputs.bao_distance_table');
-  const data = byRef<Output>(analysisDocument, 'outputs.xi_pre_recon_bgs');
-  return (
-    <div className="playground-stack playground-frame">
-      <ArtifactPreview output={figure} preview={{ kind: 'image', url: fixtureArtifact(figure)?.url ?? '' }} />
-      <ArtifactPreview
-        output={table}
-        preview={{ kind: 'table', headers: ['tracer', 'z_eff', 'DM/rd', 'DH/rd'], rows: [['BGS', 0.295, '—', '—'], ['LRG1', 0.51, 13.62, 20.98]] }}
-      />
-      <ArtifactPreview output={data} preview={{ kind: 'metric', value: 1.0021, uncertainty: 0.012, unit: 'α_iso', label: 'BAO scale' }} />
-      <ArtifactPreview output={data} preview={{ kind: 'text', text: 'alpha_iso = 1.0021 ± 0.012\nchi2/dof = 41.2/38' }} />
-      <ArtifactPreview output={data} />
-    </div>
-  );
-};
-
-export const RecordLists: Story = () => (
+export const RecordLists = () => (
   <div className="playground-frame">
     <RecordList
       label="Outputs"
@@ -104,7 +66,7 @@ export const RecordLists: Story = () => (
   </div>
 );
 
-export const Relations: Story = () => (
+export const Relations = () => (
   <div className="playground-frame">
     <RelationList
       className="astra-detail__relations"
