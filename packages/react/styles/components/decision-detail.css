@@ -22,7 +22,6 @@
     margin: 0 0 8.8px;
     color: var(--astra-color-text);
     font-family: var(--astra-font-ui);
-    font-size: 13.var(--astra-font-size-xs);
   }
 
   :where(.astra-ui) .astra-decision-options__marker {

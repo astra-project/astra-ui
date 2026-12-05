@@ -56,7 +56,6 @@
     margin: 0 0 8.8px;
     color: var(--astra-color-text);
     font-family: var(--astra-font-ui);
-    font-size: 13.var(--astra-font-size-xs);
   }
 
   @media (max-width: 640px) {

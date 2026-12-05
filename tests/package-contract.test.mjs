@@ -315,6 +315,7 @@ test('styles are layered, scoped with :where, and free of theme or host selector
     assert.match(css, /^@layer astra\.tokens, astra\.base, astra\.components, astra\.views;/m, `${url.pathname} declares the layer order first`);
     assert.match(css, /^@layer astra\.(tokens|base|components|views) \{/m, `${url.pathname} wraps its rules in a layer`);
     assert.doesNotMatch(css, /__DEAD__/, `${url.pathname} has no placeholder selectors`);
+    assert.doesNotMatch(css, /[\d.]var\(/, `${url.pathname} has no number run into a var(), a declaration that does not parse`);
     assert.doesNotMatch(css, /^\s*\.astra-ui[\s.]/m, `${url.pathname} scopes with :where(.astra-ui)`);
     // pdf.js appends its glyph-measuring canvas to <body>, outside any scope, so one rule must reach it there.
     const unscoped = rules(css).map(([selector]) => selector).filter((selector) => !selector.includes('.astra-ui'));
