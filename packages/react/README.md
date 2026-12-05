@@ -529,7 +529,7 @@ canvas to `<body>`, outside any scope, so one layered rule hides that
 ## Development and examples
 
 The [repository README](https://github.com/astra-project/astra-ui#readme)
-documents the Ladle playground, integration examples, screenshots, and project
+documents the component catalog, integration examples, screenshots, and project
 development commands.
 
 ## License

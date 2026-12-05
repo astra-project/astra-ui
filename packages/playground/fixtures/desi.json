@@ -13932,45 +13932,15 @@
     "schema_version": "astra-tools.status-report.v1"
   },
   "artifacts": {
-    "bao_alpha_values#baseline": {
-      "url": "/artifacts/YmFvX2FscGhhX3ZhbHVlcyNiYXNlbGluZQ.csv",
-      "path": "results/baseline/bao_alpha_values.csv",
-      "format": "csv"
-    },
-    "bao_alpha_perp_par#baseline": {
-      "url": "/artifacts/YmFvX2FscGhhX3BlcnBfcGFyI2Jhc2VsaW5l.csv",
-      "path": "results/baseline/bao_alpha_perp_par.csv",
-      "format": "csv"
-    },
     "bao_fit_plot#baseline": {
-      "url": "/artifacts/YmFvX2ZpdF9wbG90I2Jhc2VsaW5l.png",
+      "url": "/samples/bao_fit_plot.png",
       "path": "results/baseline/bao_fit_plot.png",
       "format": "png"
     },
-    "bao_detection_plot#baseline": {
-      "url": "/artifacts/YmFvX2RldGVjdGlvbl9wbG90I2Jhc2VsaW5l.png",
-      "path": "results/baseline/bao_detection_plot.png",
-      "format": "png"
-    },
     "bao_distance_table#baseline": {
-      "url": "/artifacts/YmFvX2Rpc3RhbmNlX3RhYmxlI2Jhc2VsaW5l.csv",
+      "url": "/samples/bao_distance_table.csv",
       "path": "results/baseline/bao_distance_table.csv",
       "format": "csv"
-    },
-    "distance_residuals_plot#baseline": {
-      "url": "/artifacts/ZGlzdGFuY2VfcmVzaWR1YWxzX3Bsb3QjYmFzZWxpbmU.png",
-      "path": "results/baseline/distance_residuals_plot.png",
-      "format": "png"
-    },
-    "hubble_diagram_plot#baseline": {
-      "url": "/artifacts/aHViYmxlX2RpYWdyYW1fcGxvdCNiYXNlbGluZQ.png",
-      "path": "results/baseline/hubble_diagram_plot.png",
-      "format": "png"
-    },
-    "clustering.xi_multipoles_plot#baseline": {
-      "url": "/artifacts/Y2x1c3RlcmluZy54aV9tdWx0aXBvbGVzX3Bsb3QjYmFzZWxpbmU.png",
-      "path": "analyses/clustering/results/baseline/xi_multipoles_plot.png",
-      "format": "png"
     }
   }
 }

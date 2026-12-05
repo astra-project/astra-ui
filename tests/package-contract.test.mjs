@@ -282,7 +282,7 @@ test('the colour-scheme contract is explicit and host-neutral', async () => {
 
 test('the playground shows the package as a host gets it', async () => {
   const provider = await readFile(
-    new URL('../packages/playground/.ladle/components.tsx', import.meta.url),
+    new URL('../packages/playground/src/main.tsx', import.meta.url),
     'utf8'
   );
   const manifest = JSON.parse(await readFile(

@@ -88,8 +88,7 @@ Import the layer you need, for example `@astra-spec/ui/components` or
 | Path | Purpose |
 | --- | --- |
 | [`packages/react`](packages/react) | Published `@astra-spec/ui` package, source, styles, and package documentation |
-| [`packages/playground`](packages/playground) | Private Ladle workspace for the surfaces the demo paper never mounts: inventory blocks and views, embedded detail, primitives, and tokens |
-| [`packages/preview`](packages/preview) | Private workspace that renders the demo paper through astra-theme against the local package, for pull-request previews |
+| [`packages/playground`](packages/playground) | Standalone React and Vite component catalog with checked-in examples |
 | [`tests`](tests) | SSR, package-contract, model, attribute-forwarding, and DOM interaction tests |
 | [`scripts`](scripts) | Consumer checks, token documentation, and project utilities |
 
@@ -116,18 +115,17 @@ a committed resolved ASTRA project.
 | `npm run check` | Run the complete CI gate: lint, builds, type checks, React 19 checks, SSR/contract tests, and DOM tests |
 | `npm run build` | Build the React package into `packages/react/dist` |
 | `npm test` | Build and run the Node and Vitest suites |
-| `npm run playground` | Start the Ladle component explorer |
-| `npm run preview` | Build the demo paper against the working tree and serve it (see [`packages/preview`](packages/preview)) |
-| `npm run screenshots` | Capture every playground story in light and dark mode with Playwright |
-| `npm run preview:screenshots` | Capture every page of a built preview in light and dark mode at three widths, plus the hover preview and record dialogs |
+| `npm run preview` or `npm run playground` | Start the component catalog on port 61000 |
+| `npm run preview:build` | Build the static catalog into `packages/playground/dist` |
+| `npm run screenshots` | Build and capture all examples in light and dark |
+| `npm run preview:screenshots` | Capture the existing static build |
 | `npm run check:consumers` | Type-check sibling consumers against the local package build |
 
 Screenshot capture requires Playwright Chromium (`npx playwright install chromium`).
 
-Every pull request gets a preview of the demo paper rendered with its
-`@astra-spec/ui`, posted as a comment by the `Preview` workflow, which also
-uploads screenshots of the paper and the playground to
-[Argos](https://argos-ci.com/) for a visual diff against the merge base.
+The [preview workflow](.github/workflows/preview.yml) builds the catalog on code PRs.
+With deployment credentials it posts the branch preview link. Without credentials
+the build is available as the `preview-site` artifact. See the [preview guide](packages/playground/README.md).
 
 ## Releases
 

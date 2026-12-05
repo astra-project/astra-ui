@@ -1,4 +1,3 @@
-import type { Story } from '@ladle/react';
 import type { Output, Status, StatusReport } from '@astra-spec/sdk/reports';
 import { useEffect, useRef, type ComponentProps } from 'react';
 import {
@@ -7,7 +6,6 @@ import {
 import type { ArtifactPreviewData } from '@astra-spec/ui/lib';
 import { Inventory } from '@astra-spec/ui/views';
 import { analysisDocument, sampleRun, analysisRoot } from './host';
-export default { title: 'Outputs' };
 const status = (state: Status['state'], message?: string): Status => ({
   state,
   why: message
@@ -78,7 +76,7 @@ const renderArtifact: ArtifactRenderer = (output, { compact, result, status }) =
   const preview = metrics.find(({ label }) => label === output.label)?.preview;
   return <ArtifactPreview output={output} result={result} status={status} preview={preview} compact={compact} />;
 };
-export const CompactGrid: Story = () => (
+export const CompactGrid = () => (
   <Inventory
     document={sampleDocument}
     statusReport={statusReport}
@@ -88,12 +86,12 @@ export const CompactGrid: Story = () => (
   />
 );
 
-export const NarrowPanel: Story = () => (
+export const NarrowPanel = () => (
   <div style={{ width: 360, maxWidth: '100%' }}>
     <CompactGrid />
   </div>
 );
-export const Statuses: Story = () => (
+export const Statuses = () => (
   <div className="playground-row" style={{ alignItems: 'center', gap: 24 }}>
     {[
       status('unchanged'),
@@ -132,7 +130,7 @@ function OpenedProvenance(props: ComponentProps<typeof OutputProvenance>) {
   return <OutputProvenance ref={ref} {...props} />;
 }
 
-export const Provenance: Story = () => (
+export const Provenance = () => (
   <div className="playground-stack playground-frame" style={{ maxWidth: 420 }}>
     <OutputProvenance status={{ ...status('unchanged'), bytes: { state: 'present' }, record: sampleRun }} />
     <OutputProvenance
@@ -142,6 +140,6 @@ export const Provenance: Story = () => (
   </div>
 );
 
-export const ProvenanceDetails: Story = () => (
+export const ProvenanceDetails = () => (
   <OpenedProvenance status={{ ...status('unchanged'), record: sampleRun }} />
 );

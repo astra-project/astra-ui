@@ -1,20 +1,5 @@
 name: Preview
 
-# Renders the demo paper (packages/preview/refs.json pins the theme, content and
-# MySTRA plugin) against the @astra-spec/ui built from the current commit and
-# deploys the static export to Vercel: one preview URL per pull request, the
-# production URL on main. Other repositories can call this workflow with their
-# own refs (workflow_call) so one pipeline serves astra-ui, astra-theme and MySTRA.
-#
-# The job then screenshots the paper and the playground stories in light and
-# dark mode and uploads them to Argos for a visual diff against the merge base.
-#
-# One-time setup is described in packages/preview/README.md: create the Vercel
-# project and add VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID as secrets;
-# create the Argos project and add ARGOS_TOKEN. Without them (and for pull
-# requests from forks, which never see secrets) the job still builds the site
-# and the screenshots and uploads both as workflow artifacts.
-
 on:
   pull_request:
     paths-ignore: ['**.md']
@@ -24,21 +9,9 @@ on:
   workflow_call:
     inputs:
       ui:
-        description: astra-ui git ref to pack
+        description: astra-ui git ref to preview
         type: string
         default: main
-      theme:
-        description: astra-theme git ref (default packages/preview/refs.json)
-        type: string
-        default: ''
-      content:
-        description: MyST project git ref (default packages/preview/refs.json)
-        type: string
-        default: ''
-      mystra:
-        description: MySTRA bundle URL, or a MySTRA git ref to bundle from source (default the content's own pin)
-        type: string
-        default: ''
     secrets:
       VERCEL_TOKEN:
         required: false
@@ -82,50 +55,8 @@ jobs:
 
       - run: npm ci
 
-      # astra-theme is a bun workspace; the build packages its template with bun.
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Cache astra-theme dependencies
-        uses: actions/cache@v6
-        with:
-          path: packages/preview/.cache/theme/node_modules
-          key: preview-theme-${{ runner.os }}-${{ inputs.theme || hashFiles('packages/preview/refs.json') }}
-
-      - name: Build the paper and playground against this @astra-spec/ui
-        env:
-          PREVIEW_THEME: ${{ inputs.theme }}
-          PREVIEW_CONTENT: ${{ inputs.content }}
-          PREVIEW_MYSTRA: ${{ inputs.mystra }}
-        run: node packages/preview/build.mjs
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Test the preview rendering checks
-        run: node --test packages/preview/check-rendering.test.mjs
-
-      - name: Screenshot the paper
-        run: node packages/preview/screenshot.mjs paper
-
-      - name: Screenshot the playground stories
-        run: node packages/preview/screenshot.mjs stories --dir packages/preview/dist/playground
-
-
-      # The manifest summary embeds caller-supplied refs and URLs, so it is
-      # treated as untrusted: written through a delimited block here, and only
-      # ever read back through `env:` below, never interpolated into a script.
-      - name: Read the build manifest
-        id: manifest
-        run: |
-          delimiter="summary-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
-          {
-            echo "summary<<$delimiter"
-            jq -r .summary packages/preview/dist/_preview.json
-            echo "$delimiter"
-          } >> "$GITHUB_OUTPUT"
-          du -sh packages/preview/dist
+      - name: Build the component catalog
+        run: npm run preview:build
 
       - name: Deploy to Vercel
         if: env.HAS_VERCEL == 'true'
@@ -136,10 +67,9 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          SUMMARY: ${{ steps.manifest.outputs.summary }}
         run: |
           set -euo pipefail
-          args=(deploy packages/preview/dist --yes --archive=tgz --token "$VERCEL_TOKEN"
+          args=(deploy packages/playground/dist --yes --archive=tgz --token "$VERCEL_TOKEN"
                 --meta "repo=$GITHUB_REPOSITORY" --meta "sha=$HEAD_SHA")
           if [ "$PRODUCTION" = "true" ]; then args+=(--prod); fi
           if [ -n "$PR_NUMBER" ]; then args+=(--meta "pr=$PR_NUMBER"); fi
@@ -150,7 +80,6 @@ jobs:
             echo
             echo "$url"
             echo
-            echo "$SUMMARY"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment on the pull request
@@ -159,29 +88,31 @@ jobs:
         with:
           header: preview
           message: |
-            **Previews:** [Paper](${{ steps.deploy.outputs.url }}) · [Playground — inventory, viewers, dialogs and glyphs](${{ steps.deploy.outputs.url }}/playground/)
-
-            <sub>${{ github.event.pull_request.head.sha }} · ${{ steps.manifest.outputs.summary }}</sub>
+            [Open the ASTRA UI component catalog](${{ steps.deploy.outputs.url }}) · `${{ github.event.pull_request.head.sha }}`
 
       - name: Upload the static site
         if: env.HAS_VERCEL != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: preview-site
-          path: packages/preview/dist
+          path: packages/playground/dist
           retention-days: 7
+
+      - run: npx playwright install --with-deps chromium
+      - run: node --test packages/playground/scripts/check-rendering.test.mjs
+      - run: npm run preview:screenshots
 
       - name: Upload screenshots to Argos
         id: argos
         if: env.HAS_ARGOS == 'true'
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
-        run: npm exec -- argos upload packages/preview/screenshots
+        run: npm exec -- argos upload packages/playground/screenshots/catalog
 
       - name: Keep the screenshots as an artifact
         if: always() && (env.HAS_ARGOS != 'true' || steps.argos.outcome == 'failure')
         uses: actions/upload-artifact@v7
         with:
           name: preview-screenshots
-          path: packages/preview/screenshots
+          path: packages/playground/screenshots/catalog
           retention-days: 7

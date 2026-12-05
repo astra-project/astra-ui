@@ -1,14 +1,12 @@
-import type { Story } from '@ladle/react';
 import { AnalysisTree } from '@astra-spec/ui/blocks';
 import { Inventory } from '@astra-spec/ui/views';
 import { useState } from 'react';
 import { analysisDocument, paperMetadata, renderArtifact, statusReport, loadPdfJs } from './host';
 
-export default { title: 'Explorer' };
 
 const noop = () => undefined;
 
-export const Root: Story = () => (
+export const Root = () => (
   <Inventory
     document={analysisDocument}
     renderArtifact={renderArtifact}
@@ -27,11 +25,11 @@ function ControlledInventory({ initialPath }: { initialPath: string }) {
   );
 }
 
-export const Clustering: Story = () => <ControlledInventory initialPath="clustering" />;
+export const Clustering = () => <ControlledInventory initialPath="clustering" />;
 
-export const Reconstruction: Story = () => <ControlledInventory initialPath="reconstruction" />;
+export const Reconstruction = () => <ControlledInventory initialPath="reconstruction" />;
 
-export const EmbeddedDetail: Story = () => (
+export const EmbeddedDetail = () => (
   <Inventory
     document={analysisDocument}
     detailMode="embedded"
@@ -40,7 +38,7 @@ export const EmbeddedDetail: Story = () => (
   />
 );
 
-export const Tree: Story = () => {
+export const Tree = () => {
   const [path, setPath] = useState('clustering');
   return (
     <div className="playground-frame">
