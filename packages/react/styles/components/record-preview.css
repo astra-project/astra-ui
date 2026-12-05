@@ -5,7 +5,7 @@
 :where(.astra-ui)
   .astra-record-preview {
   overflow: hidden;
-  padding: 19px 20px;
+  padding: var(--astra-space-3);
   background: var(--astra-color-surface-muted);
   color: var(--astra-color-text);
   font: 400 var(--astra-font-size)/1.5 var(--astra-font-body);
@@ -56,6 +56,12 @@
   .astra-record-preview__header:not(:has(.astra-surface-header__title))
   + .astra-record-preview__body {
   padding-top: 8px;
+}
+
+/* The inset is the same on every side, so the last block gives up its margin. */
+:where(.astra-ui)
+  .astra-record-preview__body > :last-child {
+  margin-bottom: 0;
 }
 
 :where(.astra-ui)
@@ -232,7 +238,7 @@
   .astra-record-preview__relation-detail {
   margin-inline-start: 0;
   color: var(--astra-color-text-subtle);
-  font: 400 var(--astra-font-size-meta)/1.5 var(--astra-font-ui);
+  font: 400 var(--astra-font-size-2xs)/1.5 var(--astra-font-ui);
 }
 
 :where(.astra-ui)
@@ -241,7 +247,7 @@
   border: 0;
   background: transparent;
   color: var(--astra-color-text-subtle);
-  font: 400 var(--astra-font-size-meta)/1.4 var(--astra-font-ui);
+  font: 400 var(--astra-font-size-2xs)/1.4 var(--astra-font-ui);
 }
 
 :where(.astra-ui)
@@ -307,24 +313,19 @@
 :where(.astra-ui)
   .astra-record-preview__citation a {
   color: var(--astra-kind);
-  font: 400 var(--astra-font-size-meta)/1.5 var(--astra-font-mono);
+  font: 400 var(--astra-font-size-2xs)/1.5 var(--astra-font-mono);
   text-decoration: none;
 }
 
 :where(.astra-ui[data-astra-color-scheme="dark"])
   .astra-record-preview__citation a {
-  color: var(--astra-color-citation);
+  color: var(--astra-color-link);
 }
 
 :where(.astra-ui)
   .astra-record-preview__citation a:hover {
-  color: var(--astra-color-citation-hover);
+  color: var(--astra-color-link);
   text-decoration: underline;
-}
-
-:where(.astra-ui[data-astra-color-scheme="dark"])
-  .astra-record-preview__citation a:hover {
-  color: var(--astra-color-citation-hover);
 }
 
 :where(.astra-ui)
@@ -336,7 +337,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--astra-kind) 10%, var(--astra-color-surface-muted));
   color: var(--astra-kind);
-  font: 400 var(--astra-font-size-meta)/1.5 var(--astra-font-ui);
+  font: 400 var(--astra-font-size-2xs)/1.5 var(--astra-font-ui);
   letter-spacing: 0.04em;
   vertical-align: 0.05em;
 }
@@ -375,7 +376,7 @@
   ) {
   color: var(--astra-color-text-muted);
   font-family: var(--astra-font-mono);
-  font-size: var(--astra-font-size-meta);
+  font-size: var(--astra-font-size-2xs);
 }
 
 :where(.astra-ui)
@@ -469,7 +470,7 @@
 :where(.astra-ui)
   .astra-record-preview__selection > span {
   color: var(--astra-color-text-muted);
-  font: 400 var(--astra-font-size-meta)/1.5 var(--astra-font-mono);
+  font: 400 var(--astra-font-size-2xs)/1.5 var(--astra-font-mono);
   font-style: normal;
 }
 

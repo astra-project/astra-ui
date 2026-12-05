@@ -174,6 +174,10 @@ Dialogs support two modes:
   and Escape/backdrop dismissal.
 - `mode="embedded"` renders the same chrome as an inline panel.
 
+`layout` sets the room a dialog takes. The default suits one record, `reader`
+adds room for a sidebar, and `page` holds a whole view such as an `Inventory`:
+the panel takes the window, its body scrolls, and the page behind it stays put.
+
 ### Record previews
 
 `RecordPreview` is compact, positioning-agnostic content for three entry
@@ -233,6 +237,11 @@ repaint its surface.
 `renderRecordReference` receives each related record and its default trigger so
 a host can wrap decision insights and finding outputs in a nested
 `PreviewPopover` without copying preview markup.
+
+With `variant="bare"` the popover draws no surface of its own: it is as wide as
+its content and only places it, points at the trigger and coordinates hovering
+with the previews around it. Use it for content that brings its own card, such
+as the citation card a host already styles, opened from inside a record preview.
 
 ### Artifact previews
 

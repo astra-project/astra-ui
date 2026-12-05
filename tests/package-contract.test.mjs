@@ -315,6 +315,7 @@ test('styles are layered, scoped with :where, and free of theme or host selector
     assert.match(css, /^@layer astra\.tokens, astra\.base, astra\.components, astra\.views;/m, `${url.pathname} declares the layer order first`);
     assert.match(css, /^@layer astra\.(tokens|base|components|views) \{/m, `${url.pathname} wraps its rules in a layer`);
     assert.doesNotMatch(css, /__DEAD__/, `${url.pathname} has no placeholder selectors`);
+    assert.doesNotMatch(css, /[\d.]var\(/, `${url.pathname} has no number run into a var(), a declaration that does not parse`);
     assert.doesNotMatch(css, /^\s*\.astra-ui[\s.]/m, `${url.pathname} scopes with :where(.astra-ui)`);
     // pdf.js appends its glyph-measuring canvas to <body>, outside any scope, so one rule must reach it there.
     const unscoped = rules(css).map(([selector]) => selector).filter((selector) => !selector.includes('.astra-ui'));
@@ -339,6 +340,37 @@ test('styles are layered, scoped with :where, and free of theme or host selector
 // Innermost `selector { declarations }` pairs anywhere in a sheet, including
 // inside @layer, @media, and @container blocks.
 const rules = (css) => [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, selector, declarations]) => [selector.trim(), declarations]);
+
+test('isolate.css acts on marked roots only, and rolls a reset on every element back without specificity', async () => {
+  // Split a selector list on its own commas, not those inside :is() or :where().
+  const selectorList = (selector) => selector.split(/,(?![^()]*\))/).map((one) => one.trim());
+  const sheet = rules(stripComments(await readFile(new URL('isolate.css', packageRoot), 'utf8')))
+    .map(([selector, declarations]) => [selectorList(selector), declarations]);
+  for (const [selectors] of sheet) {
+    for (const selector of selectors) {
+      assert.match(selector, /\.astra-ui\.astra-isolate/, `isolate.css: "${selector}" reaches only roots marked astra-isolate`);
+    }
+  }
+  // Native elements the components are built from, which resets style by tag.
+  const [[native]] = sheet.find(([, declarations]) => /\ball:\s*revert-layer/.test(declarations));
+  const tags = native.match(/:is\(([^()]*)\)/)[1].split(',').map((tag) => tag.trim());
+  for (const tag of ['a', 'button', 'p', 'li', 'h4', 'strong', 'small', 'figure', 'img', 'dialog']) {
+    assert.ok(tags.includes(tag), `isolate.css restores the component layers on <${tag}>`);
+  }
+  // Elements an application fills with its own content keep its styles.
+  for (const tag of ['div', 'span', 'svg']) assert.ok(!tags.includes(tag), `isolate.css leaves <${tag}> to the application`);
+
+  const everywhere = sheet.filter(([, declarations]) => /\bborder:\s*revert-layer/.test(declarations));
+  assert.equal(everywhere.length, 1, 'isolate.css hands borders back to the component layers');
+  assert.match(everywhere[0][1], /\bbox-sizing:\s*revert-layer/, 'and the box model with them');
+  // A reset on every element has no specificity; a rollback with any would also
+  // beat the application's other rules.
+  for (const selector of everywhere[0][0]) {
+    assert.match(selector, /^:where\([^()]*\)(?:::before|::after)?$/, `isolate.css: "${selector}" has no specificity`);
+  }
+  assert.deepEqual(everywhere[0][0].map((selector) => selector.replace(/^:where\([^()]*\)/, '')).sort(), ['', '::after', '::before'],
+    'the rollback covers the pseudo-elements a reset on every element covers');
+});
 
 test('the intentionally low-contrast faint token is decorative only', async () => {
   const consumers = [];

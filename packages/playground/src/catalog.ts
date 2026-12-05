@@ -61,7 +61,8 @@ export const catalog: Record<string, Entry[]> = {
   ],
   Views: [
     { name: 'Inventory', states: { Overview: explorer('Root'), Clustering: explorer('Clustering'),
-      Reconstruction: explorer('Reconstruction'), 'Embedded detail': explorer('EmbeddedDetail') } },
+      Reconstruction: explorer('Reconstruction'), 'Embedded detail': explorer('EmbeddedDetail'),
+      'In a dialog': explorer('InDialog') } },
   ],
   Tokens: [{ name: 'Theme', states: { Colors: tokens('Colors'), Typography: tokens('Typography') } }],
 };

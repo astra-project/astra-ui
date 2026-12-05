@@ -61,6 +61,19 @@ it('prefers current host bytes when recorded content is absent, without changing
   view.rerender(<OutputEntry output={output} result={result} status={status} onOpen={() => undefined} />);
   expect(screen.getByLabelText('No value')).toBeTruthy();
 });
+it('frames a card preview only when there is one to show', () => {
+  const figure = { ...output, type: 'figure' as const, format: 'png' };
+  const view = render(<OutputCard output={figure} result={result} renderArtifact={() => null} onOpen={() => undefined} />);
+  const card = screen.getByRole('button', { name: 'Open figure: Effective samples' });
+  // A host renderer that has nothing for this output: the title alone, no empty frame.
+  expect(card.querySelector('.astra-output-card__preview')).toBeNull();
+  expect(card.textContent).toContain('Effective samples');
+  view.rerender(<OutputCard output={figure} result={result} renderArtifact={() => <img alt="Plot" src="plot.png" />} onOpen={() => undefined} />);
+  expect(card.querySelector('.astra-output-card__preview img')).toBeTruthy();
+  // Without a host renderer the built-in placeholder says why there is no picture.
+  view.rerender(<OutputCard output={figure} result={result} onOpen={() => undefined} />);
+  expect(card.querySelector('.astra-output-card__preview .astra-artifact__placeholder')).toBeTruthy();
+});
 it('keeps compact card titles free of duplicated raw universe refs', () => {
   render(
     <OutputCard

@@ -58,6 +58,12 @@ export interface PreviewPopoverProps
   /** Accessible name for the non-modal preview dialog. */
   label: string;
   kind?: SurfaceKind | 'value' | undefined;
+  /**
+   * `card` draws the preview's surface around the content. `bare` only places
+   * and points at content that brings its own surface, such as a card the host
+   * application already styles.
+   */
+  variant?: 'card' | 'bare' | undefined;
   disabled?: boolean | undefined;
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
@@ -75,6 +81,7 @@ function PreviewPopoverInner({
   children,
   label,
   kind,
+  variant = 'card',
   disabled = false,
   open: controlledOpen,
   defaultOpen = false,
@@ -238,6 +245,7 @@ function PreviewPopoverInner({
                   aria-label={label}
                   aria-modal="false"
                   data-kind={kind}
+                  data-variant={variant}
                   data-placement={placement}
                   data-status={status}
                 >
