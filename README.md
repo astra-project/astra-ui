@@ -166,10 +166,14 @@ font size cannot silently rescale a component; browser zoom remains available.
 When an application has global element rules, also import
 `@astra-spec/ui/isolate.css` and add `astra-isolate` to each owned `.astra-ui`
 root, including portal roots. This opt-in boundary restores the component layers
-for native text and controls. Put application chrome in a named layer declared
-after `astra.views`; keep intentional custom renderers outside the reset or give
-them layered styles. The stylesheet does not isolate arbitrary CSS or replace
-an application's responsibility for portal mounting and colour-scheme attributes.
+for native text and controls, and for borders, which a reset on every element
+(the `*` rule of Tailwind's preflight, for one) would otherwise remove. Import
+it after such a reset; application content inside an isolated root then no
+longer starts from that reset's borders. Put application chrome in a named layer
+declared after `astra.views`; keep intentional custom renderers outside the
+reset or give them layered styles. The stylesheet does not isolate arbitrary CSS
+or replace an application's responsibility for portal mounting and colour-scheme
+attributes.
 
 `node scripts/check-rendering.mjs /path/to/sibling/checkouts` compares representative
 records under the shared, article, JupyterLab and VS Code stylesheets in Chromium,

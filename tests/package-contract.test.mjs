@@ -340,6 +340,27 @@ test('styles are layered, scoped with :where, and free of theme or host selector
 // inside @layer, @media, and @container blocks.
 const rules = (css) => [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, selector, declarations]) => [selector.trim(), declarations]);
 
+test('isolate.css acts on marked roots only, and rolls borders back without specificity', async () => {
+  // Split a selector list on its own commas, not those inside :is() or :where().
+  const selectorList = (selector) => selector.split(/,(?![^()]*\))/).map((one) => one.trim());
+  const sheet = rules(stripComments(await readFile(new URL('isolate.css', packageRoot), 'utf8')))
+    .map(([selector, declarations]) => [selectorList(selector), declarations]);
+  for (const [selectors] of sheet) {
+    for (const selector of selectors) {
+      assert.match(selector, /\.astra-ui\.astra-isolate/, `isolate.css: "${selector}" reaches only roots marked astra-isolate`);
+    }
+  }
+  const borders = sheet.filter(([, declarations]) => /\bborder:\s*revert-layer/.test(declarations));
+  assert.equal(borders.length, 1, 'isolate.css hands borders back to the component layers');
+  // A reset on every element has no specificity; a rollback with any would also
+  // beat the application's other border rules.
+  for (const selector of borders[0][0]) {
+    assert.match(selector, /^:where\([^()]*\)(?:::before|::after)?$/, `isolate.css: "${selector}" has no specificity`);
+  }
+  assert.deepEqual(borders[0][0].map((selector) => selector.replace(/^:where\([^()]*\)/, '')).sort(), ['', '::after', '::before'],
+    'the rollback covers the pseudo-elements a reset on every element covers');
+});
+
 test('the intentionally low-contrast faint token is decorative only', async () => {
   const consumers = [];
   for (const url of await filesUnder(stylesDirectory, /\.css$/)) {
