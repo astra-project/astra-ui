@@ -107,6 +107,11 @@ export interface AstraLabels {
     optionDetail: string;
     supportedBy: string;
     evidence: string;
+    /** The three views of a decision card; `evidence` above names the third. */
+    rationale: string;
+    options: string;
+    decisionViews: string;
+    decisionOutcome: (selected: string | undefined, optionCount: number) => string;
     provenance: string;
     source: string;
     openRecord: (kindLabel: string, recordLabel: string) => string;
@@ -223,6 +228,11 @@ export const defaultLabels: AstraLabels = {
     optionDetail: 'Option detail',
     supportedBy: 'Supported by',
     evidence: 'Evidence',
+    rationale: 'Rationale',
+    options: 'Options',
+    decisionViews: 'Decision view',
+    decisionOutcome: (selected, optionCount) =>
+      `${selected ? `Selected: ${selected} · ` : ''}${optionCount} ${optionCount === 1 ? 'option' : 'options'}`,
     provenance: 'Provenance',
     source: 'Source',
     openRecord: (kindLabel, recordLabel) =>

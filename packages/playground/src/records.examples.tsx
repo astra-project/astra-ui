@@ -1,7 +1,7 @@
 import { Inventory } from '@astra-spec/ui/views';
 import { PreviewPopover, InlineReference } from '@astra-spec/ui/primitives';
-import { FindingDialog, InputDialog, InsightDialog, RecordDialog, RecordPreview } from '@astra-spec/ui/components';
-import type { Input, Insight } from '@astra-spec/sdk/reports';
+import { DecisionCard, FindingDialog, InputDialog, InsightDialog, RecordDialog, RecordPreview, type DecisionCardView } from '@astra-spec/ui/components';
+import type { Decision, Input, Insight } from '@astra-spec/sdk/reports';
 import { findingEvidence, informedDecisions } from '@astra-spec/ui/model';
 import { useState, type ReactNode } from 'react';
 import { byRef } from './derive';
@@ -21,6 +21,20 @@ export function PlacedPreviews() {
       entry={{ kind: 'record', analysis: analysisRoot, record }} renderArtifact={renderArtifact} />)}
   </div>;
 }
+
+/** A decision set in a page, opened on one of its views. */
+function decisionCard(ref: string, defaultView?: DecisionCardView) {
+  return function Card() {
+    return <div style={{ maxWidth: 640 }}>
+      <DecisionCard record={byRef<Decision>(index, ref)} analysis={analysisRoot} index={index}
+        defaultView={defaultView} onOpenRecord={() => undefined} />
+    </div>;
+  };
+}
+
+export const DecisionCardRationale = decisionCard('decisions.covariance_source');
+export const DecisionCardOptions = decisionCard('decisions.covariance_source', 'options');
+export const DecisionCardEvidence = decisionCard('decisions.damping_prior', 'evidence');
 
 export function HoverPreview() {
   return <PreviewPopover label="Decision preview" kind="decision" defaultOpen

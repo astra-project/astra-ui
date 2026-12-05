@@ -12,7 +12,7 @@ import type {
   Output,
   StatusReport,
 } from '@astra-spec/sdk/reports';
-import { forwardRef, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { forwardRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 import { useLabels } from '../lib/labels.js';
 import { doiHref } from '../model/doi.js';
@@ -230,6 +230,47 @@ interface SharedPreviewProps {
   renderRecordReference?: RecordPreviewReferenceRenderer | undefined;
 }
 
+function DecisionOptions({
+  record,
+  selectedId,
+  reasons,
+  renderText,
+}: {
+  record: Decision;
+  selectedId: string | undefined;
+  /** Strikes an excluded option through and prints why it was set aside. */
+  reasons?: boolean | undefined;
+  renderText?: TextRenderer | undefined;
+}) {
+  const labels = useLabels();
+  return (
+    <ul className="astra-record-preview__options" data-reasons={reasons ? '' : undefined}>
+      {record.options.map((option) => {
+        const selected = option.id === selectedId;
+        return (
+          <li
+            key={option.id}
+            data-selected={selected ? '' : undefined}
+            data-unselected={selected ? undefined : ''}
+            data-excluded={option.excluded ? '' : undefined}
+          >
+            <span aria-hidden="true">{selected ? '●' : '○'}</span>
+            <span className="astra-record-preview__option-status">
+              {labels.preview.optionStatus(selected, Boolean(option.excluded))}
+            </span>
+            <strong>{option.label}</strong>
+            {reasons && option.excluded ? (
+              <div className="astra-record-preview__option-reason">
+                <Prose text={option.excluded} renderText={renderText} />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function DecisionPreview({
   record,
   index,
@@ -267,25 +308,7 @@ function DecisionPreview({
         {record.options.length ? (
           <section className="astra-record-preview__section">
             <h4>{labels.preview.optionDetail}</h4>
-            <ul className="astra-record-preview__options">
-              {record.options.map((option) => {
-                const selected = option.id === selectedId;
-                return (
-                  <li
-                    key={option.id}
-                    data-selected={selected ? '' : undefined}
-                    data-unselected={selected ? undefined : ''}
-                    data-excluded={option.excluded ? '' : undefined}
-                  >
-                    <span aria-hidden="true">{selected ? '●' : '○'}</span>
-                    <span className="astra-record-preview__option-status">
-                      {labels.preview.optionStatus(selected, Boolean(option.excluded))}
-                    </span>
-                    <strong>{option.label}</strong>
-                  </li>
-                );
-              })}
-            </ul>
+            <DecisionOptions record={record} selectedId={selectedId} />
           </section>
         ) : null}
         {supporting.length ? (
@@ -743,6 +766,124 @@ export const RecordPreview = forwardRef<HTMLElement, RecordPreviewProps>(functio
       ) : (
         <ValuePreview entry={entry} renderText={renderText} />
       )}
+    </article>
+  );
+});
+
+const DECISION_VIEWS = ['rationale', 'options', 'evidence'] as const;
+
+export type DecisionCardView = (typeof DECISION_VIEWS)[number];
+
+export interface DecisionCardProps
+  extends Omit<HTMLAttributes<HTMLElement>, 'children'>,
+    Pick<
+      RecordPreviewProps,
+      'index' | 'universeRef' | 'renderText' | 'renderCitation' | 'onOpenRecord' | 'renderRecordReference'
+    > {
+  record: Decision;
+  analysis: Analysis;
+  /** The view shown first. Without it, or when the decision has nothing for it, the first view that has content. */
+  defaultView?: DecisionCardView | undefined;
+}
+
+/**
+ * A decision set in a page, in the frame of its preview: its rationale, its
+ * options with the reason each excluded one was set aside, and the insights
+ * behind it, one view at a time.
+ */
+export const DecisionCard = forwardRef<HTMLElement, DecisionCardProps>(function DecisionCard(
+  {
+    record,
+    analysis,
+    index,
+    universeRef,
+    renderText,
+    renderCitation,
+    onOpenRecord,
+    renderRecordReference,
+    defaultView,
+    className,
+    ...props
+  },
+  ref,
+) {
+  const labels = useLabels();
+  const [chosen, setChosen] = useState(defaultView);
+  // Without a universe a decision shows in the first that evaluates it, as its preview does.
+  const viewed = universeRef ?? defaultUniverseRef(index, analysis);
+  const selected = viewed ? getSelectedOption(index, viewed, record.ref) : undefined;
+  const supporting = decisionInsights(index, record, viewed);
+  const panels: Record<DecisionCardView, ReactNode> = {
+    rationale: record.rationale ? (
+      <div className="astra-record-preview__description">
+        <Prose text={record.rationale} field="rationale" renderText={renderText} />
+      </div>
+    ) : null,
+    options: record.options.length ? (
+      <DecisionOptions record={record} selectedId={selected?.id} reasons renderText={renderText} />
+    ) : null,
+    evidence: supporting.length ? (
+      <ul className="astra-record-preview__evidence">
+        {supporting.map((insight) => {
+          const source = primaryLiteratureEvidence(insight);
+          return (
+            <li key={insight.ref}>
+              <RelatedRecord
+                record={insight}
+                universeRef={viewed}
+                index={index}
+                onOpenRecord={onOpenRecord}
+                renderRecordReference={renderRecordReference}
+              />
+              {/* An unlabelled insight is already named by its claim. */}
+              {insight.label ? (
+                <div className="astra-record-preview__note">
+                  <Prose text={insight.claim} field="claim" renderText={renderText} />
+                </div>
+              ) : null}
+              {source ? <Citation evidence={source} record={insight} renderCitation={renderCitation} /> : null}
+            </li>
+          );
+        })}
+      </ul>
+    ) : null,
+  };
+  const views = DECISION_VIEWS.filter((name) => panels[name] != null);
+  const view = chosen && views.includes(chosen) ? chosen : views[0];
+  return (
+    <article
+      data-slot="decision-card"
+      data-kind="decision"
+      data-framed=""
+      {...props}
+      ref={ref}
+      className={cn('astra-record-preview', className)}
+    >
+      <PreviewHeader kind="decision" kindLabel={labels.kinds.decision} title={recordTitle(record)} />
+      <div className="astra-record-preview__body">
+        {views.length > 1 ? (
+          <div className="astra-record-preview__views" role="group" aria-label={labels.preview.decisionViews}>
+            {views.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={name === view}
+                onClick={() => {
+                  setChosen(name);
+                }}
+              >
+                {labels.preview[name]}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {view ? <div className="astra-record-preview__view">{panels[view]}</div> : null}
+        {record.options.length ? (
+          <p className="astra-record-preview__outcome">
+            {labels.preview.decisionOutcome(selected?.label ?? selected?.id, record.options.length)}
+          </p>
+        ) : null}
+      </div>
     </article>
   );
 });
