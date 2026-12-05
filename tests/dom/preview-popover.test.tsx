@@ -260,6 +260,25 @@ describe('PreviewPopover', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('draws its own surface unless the content brings one', () => {
+    render(
+      <>
+        <PreviewPopover label="Record preview" defaultOpen trigger={<button type="button">Record</button>}>
+          Record body
+        </PreviewPopover>
+        <PreviewPopover label="Host card" variant="bare" defaultOpen trigger={<button type="button">Citation</button>}>
+          <div className="host-card">Host body</div>
+        </PreviewPopover>
+      </>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Record preview' }).dataset.variant).toBe('card');
+    const bare = screen.getByRole('dialog', { name: 'Host card' });
+    expect(bare.dataset.variant).toBe('bare');
+    // The pointer and the hover coordination stay; only the surface is the content's.
+    expect(bare.querySelector('.astra-preview-popover__arrow')).toBeTruthy();
+    expect(bare.querySelector('.host-card')).toBeTruthy();
+  });
+
   it('lets the first native-dialog Escape close the preview and only the next close the dialog', async () => {
     const onClose = vi.fn();
     render(

@@ -234,6 +234,11 @@ repaint its surface.
 a host can wrap decision insights and finding outputs in a nested
 `PreviewPopover` without copying preview markup.
 
+With `variant="bare"` the popover draws no surface of its own: it is as wide as
+its content and only places it, points at the trigger and coordinates hovering
+with the previews around it. Use it for content that brings its own card, such
+as the citation card a host already styles, opened from inside a record preview.
+
 ### Artifact previews
 
 The UI package does not read artifact files. `ArtifactPreview` renders safe,

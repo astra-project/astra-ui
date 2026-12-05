@@ -62,6 +62,25 @@
     stroke-width: 1px;
   }
 
+  /* A bare preview is as wide as its content, and leaves the surface to it. */
+  :where(.astra-ui) .astra-preview-popover:where([data-variant="bare"]) {
+    width: auto;
+  }
+
+  :where(.astra-ui) .astra-preview-popover:where([data-variant="bare"])
+    .astra-preview-popover__surface {
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :where(.astra-ui) .astra-preview-popover:where([data-variant="bare"])
+    .astra-preview-popover__scroll {
+    overflow: visible;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :where(.astra-ui) .astra-preview-popover__surface {
       transform: none !important;
