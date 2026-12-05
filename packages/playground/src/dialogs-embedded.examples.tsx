@@ -1,4 +1,4 @@
-import type { Decision, Output } from '@astra-spec/sdk/reports';
+import { getSelectedOption, type Decision, type Output } from '@astra-spec/sdk/reports';
 import { ArtifactPreview, DecisionDialog, OutputDialog, PaperDialog } from '@astra-spec/ui/components';
 import { collectInventoryPapers, decisionInsights, outputRelations, outputResult } from '@astra-spec/ui/model';
 import { DialogProvider } from '@astra-spec/ui/primitives';
@@ -88,6 +88,22 @@ export const PaperInformingDecisions = () => {
         onFetchPaper={noop}
         onOpenInsight={noop}
         onOpenDecision={noop}
+        onClose={noop}
+      />
+    </DialogProvider>
+  );
+};
+
+/** A decision with an option its author set aside, and the reason given. */
+export const ExcludedOption = () => {
+  const record = byRef<Decision>(index, 'decisions.covariance_source');
+  return (
+    <DialogProvider mode="embedded">
+      <DecisionDialog
+        record={record}
+        selectedOptionId={defaultUniverse ? getSelectedOption(index, defaultUniverse, record.ref)?.id : undefined}
+        insights={decisionInsights(index, record, defaultUniverse)}
+        onOpenInsight={noop}
         onClose={noop}
       />
     </DialogProvider>

@@ -10,6 +10,7 @@ import {
 } from '@astra-spec/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  DecisionCard,
   RecordPreview,
   type RecordPreviewReferenceRenderer,
 } from '../../packages/react/src/components/index.js';
@@ -453,5 +454,110 @@ describe('RecordPreview', () => {
       </LabelsProvider>,
     );
     expect(screen.getByText('issu de Résultat principal')).toBeTruthy();
+  });
+});
+
+describe('DecisionCard', () => {
+  const analysis = analysisAt(fixtureDocument, 0);
+  const base = record<Decision>('decisions.method');
+  const decision: Decision = {
+    ...base,
+    options: base.options.map((option) =>
+      option.id === 'alternate' ? { ...option, excluded: 'Too slow for the full sample.' } : option,
+    ),
+  };
+  const card = { index, universeRef: 'universes.baseline', analysis };
+
+  it('opens on the rationale and shows the options, then the evidence, in its place', () => {
+    const onOpenRecord = vi.fn();
+    const renderCitation = vi.fn((doi: string) => <cite>Author 2026 · {doi}</cite>);
+    render(
+      <DecisionCard {...card} data-testid="card" record={decision} onOpenRecord={onOpenRecord} renderCitation={renderCitation} />,
+    );
+    const root = screen.getByTestId('card');
+    expect(root.matches('article.astra-record-preview[data-kind="decision"][data-framed]')).toBe(true);
+    expect(screen.getByRole('heading', { name: 'Method choice' })).toBeTruthy();
+    const views = screen.getByRole('group', { name: 'Decision view' });
+    expect([...views.querySelectorAll('button')].map((button) => [button.textContent, button.getAttribute('aria-pressed')]))
+      .toEqual([['Rationale', 'true'], ['Options', 'false'], ['Evidence', 'false']]);
+    expect(screen.getByText('Use the established method.')).toBeTruthy();
+    expect(screen.queryByText('Alternate')).toBeNull();
+    expect(screen.getByText('Selected: Fiducial · 2 options')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(screen.getByRole('button', { name: 'Options' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByText('Use the established method.')).toBeNull();
+    expect(screen.getByText('Fiducial').closest('li')?.hasAttribute('data-selected')).toBe(true);
+    const excluded = screen.getByText('Alternate').closest('li');
+    expect(excluded?.hasAttribute('data-excluded')).toBe(true);
+    expect(excluded?.closest('ul')?.hasAttribute('data-reasons')).toBe(true);
+    expect(excluded?.querySelector('.astra-record-preview__option-reason')?.textContent).toBe('Too slow for the full sample.');
+    expect(screen.getByText('Selected: Fiducial · 2 options')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Evidence' }));
+    expect(screen.queryByText('Alternate')).toBeNull();
+    expect(screen.getByText('The fiducial method is established.')).toBeTruthy();
+    expect(screen.getByText(/Author 2026/)).toBeTruthy();
+    expect(renderCitation).toHaveBeenCalledWith(
+      'https://doi.org/10.1234/EXAMPLE',
+      expect.objectContaining({ record: expect.objectContaining({ ref: 'prior_insights.published_method' }) }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open insight details: Published method' }));
+    expect(onOpenRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ ref: 'prior_insights.published_method' }),
+      analysis,
+      'universes.baseline',
+    );
+  });
+
+  it('offers only the views a decision has content for, and no switch for a single one', () => {
+    const uncited: Decision = {
+      ...decision,
+      options: decision.options.map((option) => ({ ...option, insights: [] })),
+    };
+    const { rationale, ...unreasoned } = uncited;
+    expect(rationale).toBe('Use the established method.');
+    const { rerender } = render(<DecisionCard {...card} record={unreasoned} defaultView="evidence" />);
+    expect(screen.queryByRole('group', { name: 'Decision view' })).toBeNull();
+    expect(screen.getByText('Too slow for the full sample.')).toBeTruthy();
+
+    rerender(<DecisionCard {...card} record={uncited} />);
+    expect([...screen.getByRole('group', { name: 'Decision view' }).querySelectorAll('button')].map((button) => button.textContent))
+      .toEqual(['Rationale', 'Options']);
+  });
+
+  it('opens on the view a host asks for', () => {
+    render(<DecisionCard {...card} record={decision} defaultView="options" />);
+    expect(screen.getByRole('button', { name: 'Options' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Too slow for the full sample.')).toBeTruthy();
+  });
+
+  it('keeps the reason out of the compact preview, which only marks the option', () => {
+    render(<RecordPreview {...shared} entry={{ kind: 'record', record: decision, analysis }} />);
+    const excluded = screen.getByText('Alternate').closest('li');
+    expect(excluded?.hasAttribute('data-excluded')).toBe(true);
+    expect(excluded?.closest('ul')?.hasAttribute('data-reasons')).toBe(false);
+    expect(screen.queryByText('Too slow for the full sample.')).toBeNull();
+  });
+
+  it('takes its view names and its closing line from the labels', () => {
+    render(
+      <LabelsProvider
+        labels={{
+          preview: {
+            rationale: 'Motivation',
+            options: 'Possibilités',
+            evidence: 'Éléments probants',
+            decisionViews: 'Vue du choix',
+            decisionOutcome: (selected, optionCount) => `Retenue : ${selected ?? 'aucune'} sur ${optionCount}`,
+          },
+        }}
+      >
+        <DecisionCard {...card} record={decision} />
+      </LabelsProvider>,
+    );
+    expect([...screen.getByRole('group', { name: 'Vue du choix' }).querySelectorAll('button')].map((button) => button.textContent))
+      .toEqual(['Motivation', 'Possibilités', 'Éléments probants']);
+    expect(screen.getByText('Retenue : Fiducial sur 2')).toBeTruthy();
   });
 });

@@ -17,8 +17,10 @@ export { PaperDetail, PaperDialog, PaperDialogActions } from './paper-detail.js'
 export type { PaperDetailProps, PaperDialogActionsProps, PaperDialogProps, OpenPaperFileHandler } from './paper-detail.js';
 export { RecordDialog } from './record-dialog.js';
 export type { RecordDialogProps } from './record-dialog.js';
-export { RecordPreview } from './record-preview.js';
+export { DecisionCard, RecordPreview } from './record-preview.js';
 export type {
+  DecisionCardProps,
+  DecisionCardView,
   RecordPreviewCitationContext,
   RecordPreviewCitationRenderer,
   RecordPreviewEntry,

@@ -71,7 +71,7 @@ layer you need:
 | --- | --- | --- |
 | `@astra-spec/ui/views` | Complete, ready-made surfaces | `Inventory` |
 | `@astra-spec/ui/blocks` | Sections that can be assembled into a custom page | `AnalysisTree`, inventory lists, `InventorySection`, `InventoryOutline` |
-| `@astra-spec/ui/components` | One ASTRA record or paper at a time | `*Detail`, `*Dialog`, `RecordDialog`, `RecordPreview`, `ArtifactPreview`, `PaperPdfViewer` |
+| `@astra-spec/ui/components` | One ASTRA record or paper at a time | `*Detail`, `*Dialog`, `RecordDialog`, `RecordPreview`, `DecisionCard`, `ArtifactPreview`, `PaperPdfViewer` |
 | `@astra-spec/ui/primitives` | Generic presentation with no resolved ASTRA model dependency beyond record kinds | Buttons, badges, dialogs, `PreviewPopover`, detail-layout compounds, lists, `Prose` |
 | `@astra-spec/ui/model` | Pure, React-free derivations over SDK data | Record lookup, relationships, paper collection, display labels, record kinds, DOI helpers |
 | `@astra-spec/ui/lib` | The machinery behind the elements | `useDetailStack`, `LabelsProvider`, `renderProse`, preview-data builders, `pdfJsWithWorker` |
@@ -249,6 +249,26 @@ where it is placed as where it is referenced.
 
 ```tsx
 <RecordPreview framed entry={{ kind: 'record', record: decision, analysis }} document={document} index={index} />
+```
+
+A decision has more to say in a page than its preview holds, so it has an
+element of its own. `DecisionCard` is the framed preview with one view at a
+time and a switch between them:
+
+- **Rationale**, the view it opens on.
+- **Options**, with the selected one marked. An excluded option is struck
+  through and followed by the reason it was set aside, which the preview leaves
+  out.
+- **Evidence**, every insight behind the decision with its citation, and its
+  claim when a label names the insight. Each is a related-record trigger, so
+  `renderRecordReference` and `onOpenRecord` apply as they do in a preview.
+
+The card closes on the selected option, whatever the view. A view the decision
+has nothing for is left out, and so is the switch when one view remains.
+`defaultView` opens the card on another view.
+
+```tsx
+<DecisionCard record={decision} analysis={analysis} index={index} onOpenRecord={openFullRecord} />
 ```
 
 ### Artifact previews
