@@ -5,7 +5,7 @@
 :where(.astra-ui)
   .astra-record-preview {
   overflow: hidden;
-  padding: 19px 20px;
+  padding: var(--astra-space-3);
   background: var(--astra-color-surface-muted);
   color: var(--astra-color-text);
   font: 400 var(--astra-font-size)/1.5 var(--astra-font-body);
@@ -56,6 +56,12 @@
   .astra-record-preview__header:not(:has(.astra-surface-header__title))
   + .astra-record-preview__body {
   padding-top: 8px;
+}
+
+/* The inset is the same on every side, so the last block gives up its margin. */
+:where(.astra-ui)
+  .astra-record-preview__body > :last-child {
+  margin-bottom: 0;
 }
 
 :where(.astra-ui)
