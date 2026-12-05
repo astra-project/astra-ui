@@ -22,6 +22,17 @@ export async function checkRendering(page) {
     for (const surface of document.querySelectorAll('.astra-preview-popover__surface')) {
       const header = surface.querySelector(':scope > .astra-preview-popover__scroll > .astra-record-preview > .astra-record-preview__header');
       if (!header || !header.getClientRects().length) continue;
+      // The shared card owns its inset, one step of the space scale. Resolving
+      // the step where the card is drawn reads the value its own rule gets.
+      const probe = document.createElement('span');
+      probe.style.paddingLeft = 'var(--astra-space-3)';
+      header.append(probe);
+      const expected = parseFloat(getComputedStyle(probe).paddingLeft);
+      probe.remove();
+      if (!expected) {
+        failures.push('Missing ASTRA space token for the popover inset');
+        continue;
+      }
       const outer = surface.getBoundingClientRect();
       const inner = header.getBoundingClientRect();
       const style = getComputedStyle(surface);
@@ -30,10 +41,9 @@ export async function checkRendering(page) {
         left: inner.left - outer.left - parseFloat(style.borderLeftWidth),
         right: outer.right - inner.right - parseFloat(style.borderRightWidth),
       };
-      // The shared card owns the article reference's 19px/20px inset. Checking
-      // geometry catches padding added by any intervening host wrapper too.
-      for (const [side, expected] of Object.entries({ top: 19, left: 20, right: 20 })) {
-        if (Math.abs(insets[side] - expected) > 0.5) failures.push(`Popover ${side} inset: ${insets[side]}px, expected ${expected}px`);
+      // Checking geometry catches padding added by any intervening host wrapper too.
+      for (const [side, inset] of Object.entries(insets)) {
+        if (Math.abs(inset - expected) > 0.5) failures.push(`Popover ${side} inset: ${inset}px, expected ${expected}px`);
       }
     }
     return failures;

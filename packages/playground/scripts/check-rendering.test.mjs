@@ -28,15 +28,19 @@ test('checks the glyph’s own kind inside a differently coloured dialog', async
 test('catches doubled padding from an older publication theme', async () => {
   const page = await browser.newPage();
   try {
-    await page.setContent(`<style>
-      .astra-preview-popover__surface { width: 440px; border: 1px solid; }
-      .astra-record-preview { padding: 19px 20px; }
-    </style><div class="astra-preview-popover__surface"><div class="astra-preview-popover__scroll">
+    const card = `<div class="astra-preview-popover__surface"><div class="astra-preview-popover__scroll">
       <article class="astra-record-preview"><header class="astra-record-preview__header">Reference title</header></article>
-    </div></div>`);
+    </div></div>`;
+    await page.setContent(`<style>
+      :root { --astra-space-3: 12px; }
+      .astra-preview-popover__surface { width: 440px; border: 1px solid; }
+      .astra-record-preview { padding: var(--astra-space-3); }
+    </style>${card}`);
     await checkRendering(page);
-    await page.addStyleTag({ content: '.astra-preview-popover__surface { padding: 19px 20px; }' });
-    await assert.rejects(checkRendering(page), /Popover left inset: 40px, expected 20px/);
+    await page.addStyleTag({ content: '.astra-preview-popover__surface { padding: 12px; }' });
+    await assert.rejects(checkRendering(page), /Popover left inset: 24px, expected 12px/);
+    await page.setContent(card);
+    await assert.rejects(checkRendering(page), /Missing ASTRA space token/);
   } finally {
     await page.close();
   }
