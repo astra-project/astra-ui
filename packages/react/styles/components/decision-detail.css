@@ -155,4 +155,25 @@
     background: color-mix(in srgb, var(--astra-color-kind-decision) 8%, var(--astra-color-canvas));
   }
 
+  /* An excluded option is struck through, as in a decision card, and says why
+     it was set aside. Its marker and status stay level with its name. */
+  :where(.astra-ui) .astra-decision-options li:where([data-excluded]) {
+    align-items: start;
+  }
+
+  :where(.astra-ui) .astra-decision-options li:where([data-excluded]) strong {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+
+  :where(.astra-ui) .astra-decision-options li:where([data-excluded]) small {
+    color: var(--astra-color-text-subtle);
+  }
+
+  :where(.astra-ui) .astra-decision-options__reason {
+    margin-top: 2px;
+    color: var(--astra-color-text-muted);
+    font: italic 400 var(--astra-font-size-sm)/1.45 var(--astra-font-body);
+  }
+
 }

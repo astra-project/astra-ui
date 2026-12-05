@@ -38,7 +38,7 @@ export const catalog: Record<string, Entry[]> = {
     { name: 'ArtifactPreview', states: { Figure: artifacts('Figure'), Table: artifacts('Table'), Metric: artifacts('Metric'), Text: artifacts('Text'), Unavailable: artifacts('Unavailable') } },
     { name: 'DecisionCard', states: { Rationale: records('DecisionCardRationale'), Options: records('DecisionCardOptions'),
       Evidence: records('DecisionCardEvidence') } },
-    { name: 'DecisionDialog', states: { 'Back trail': dialogs('WithBackTrail') } },
+    { name: 'DecisionDialog', states: { 'Back trail': dialogs('WithBackTrail'), 'Excluded option': dialogs('ExcludedOption') } },
     { name: 'FindingDialog', states: { Evidence: records('FindingExample') } },
     { name: 'InputDialog', states: { Source: records('InputExample') } },
     { name: 'InsightDialog', states: { Claim: records('InsightExample') } },

@@ -17,7 +17,7 @@ export interface DecisionDetailProps extends Omit<HTMLAttributes<HTMLDivElement>
   onOpenInsight?: ((insight: Insight) => void) | undefined;
 }
 
-/** Rationale, options with the selected one marked, and the insights that informed the decision. */
+/** Rationale, options with the selected one marked and the reason an excluded one was set aside, and the insights that informed the decision. */
 export const DecisionDetail = forwardRef<HTMLDivElement, DecisionDetailProps>(function DecisionDetail({
   record,
   selectedOptionId,
@@ -42,15 +42,24 @@ export const DecisionDetail = forwardRef<HTMLDivElement, DecisionDetailProps>(fu
             {record.options.map((option) => {
               const selected = option.id === selectedOptionId;
               return (
-                <li key={option.id} {...(selected ? { 'data-selected': '' } : {})}>
+                <li
+                  key={option.id}
+                  {...(selected ? { 'data-selected': '' } : {})}
+                  {...(option.excluded ? { 'data-excluded': '' } : {})}
+                >
                   <span className="astra-decision-options__marker" aria-hidden="true">
                     {selected ? '●' : '○'}
                   </span>
                   <span>
                     <strong>{option.label}</strong>
                     <code>{option.id}</code>
+                    {option.excluded ? (
+                      <span className="astra-decision-options__reason">
+                        <Prose text={option.excluded} renderText={renderText} />
+                      </span>
+                    ) : null}
                   </span>
-                  {selected ? <small>Selected</small> : null}
+                  {selected ? <small>Selected</small> : option.excluded ? <small>Excluded</small> : null}
                 </li>
               );
             })}
