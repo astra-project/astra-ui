@@ -235,8 +235,11 @@
     box-shadow: none;
   }
 
+  /* One cell the size of the frame: a preview taller than the frame is fitted
+     to it, where a content-sized row would let it run past the bottom edge. */
   :where(.astra-ui) .astra-output-card__preview {
     display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     aspect-ratio: 4 / 3;
     border-bottom: 1px solid var(--astra-color-border-subtle);
     background: var(--astra-color-surface-raised);
