@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DetailDialog, DialogProvider, PreviewPopover, Prose } from '../packages/react/dist/primitives/index.js';
@@ -211,6 +212,22 @@ test('missing paper content exposes only a host fetch event', () => {
   }));
   assert.match(fetching, /aria-busy="true"/);
   assert.match(fetching, /<button type="button" disabled=""/);
+});
+
+test('a dialog names the room it takes, so a whole view can have the window', async () => {
+  const dialog = (layout) => withinUi(React.createElement(DetailDialog, {
+    title: 'Inventory', layout, onClose: () => {}, children: 'View',
+  }));
+  assert.doesNotMatch(dialog(undefined), /data-layout/);
+  assert.match(dialog('reader'), /<dialog[^>]*data-layout="reader"/);
+  assert.match(dialog('page'), /<dialog[^>]*data-layout="page"/);
+  const css = await readFile(new URL('../packages/react/styles/primitives/dialog.css', import.meta.url), 'utf8');
+  for (const rule of [
+    /\.astra-dialog:where\(\[data-layout="page"\]\) > \.astra-dialog__panel \{[^}]*height: 100%;/,
+    /\.astra-dialog:where\(\[data-layout="page"\]\) \.astra-dialog__body \{[^}]*overflow-y: auto;/,
+    // The page behind a page-sized dialog does not scroll with it.
+    /:where\(:root\):has\(:where\(\.astra-ui\) \.astra-dialog:where\(\[data-layout="page"\]\):modal\) \{\s*overflow: hidden;/,
+  ]) assert.match(css, rule);
 });
 
 test('detail presentation preserves accessible modal and embedded shells', () => {

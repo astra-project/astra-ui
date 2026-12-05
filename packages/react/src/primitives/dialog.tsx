@@ -23,7 +23,11 @@ import type { SurfaceKind } from '../model/kind.js';
 import { SurfaceHeader, type SurfaceHeadingLevel } from './surface-header.js';
 
 export type DialogMode = 'modal' | 'embedded';
-export type DialogLayout = 'single' | 'reader';
+/**
+ * `reader` makes room for a sidebar beside the content. `page` holds a whole
+ * view, an inventory for one: the panel takes the window and its body scrolls.
+ */
+export type DialogLayout = 'single' | 'reader' | 'page';
 
 /* ------------------------------------------------------------------ */
 /* Presentation defaults shared by a subtree (mode, back trail)         */

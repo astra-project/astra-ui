@@ -174,6 +174,10 @@ Dialogs support two modes:
   and Escape/backdrop dismissal.
 - `mode="embedded"` renders the same chrome as an inline panel.
 
+`layout` sets the room a dialog takes. The default suits one record, `reader`
+adds room for a sidebar, and `page` holds a whole view such as an `Inventory`:
+the panel takes the window, its body scrolls, and the page behind it stays put.
+
 ### Record previews
 
 `RecordPreview` is compact, positioning-agnostic content for three entry

@@ -1,4 +1,5 @@
 import { AnalysisTree } from '@astra-spec/ui/blocks';
+import { DetailDialog } from '@astra-spec/ui/primitives';
 import { Inventory } from '@astra-spec/ui/views';
 import { useState } from 'react';
 import { analysisDocument, paperMetadata, renderArtifact, statusReport, loadPdfJs } from './host';
@@ -37,6 +38,16 @@ export const EmbeddedDetail = () => (
     paperMetadata={paperMetadata}
   />
 );
+
+/** A host that opens the inventory over its own page, as the publication theme does. */
+export function InDialog() {
+  const [open, setOpen] = useState(true);
+  return open ? (
+    <DetailDialog layout="page" kindLabel="Inventory" title="DESI DR1 BAO analysis" onClose={() => setOpen(false)}>
+      <Inventory document={analysisDocument} showHierarchy={false} renderArtifact={renderArtifact} paperMetadata={paperMetadata} />
+    </DetailDialog>
+  ) : <button onClick={() => setOpen(true)}>Open inventory</button>;
+}
 
 export const Tree = () => {
   const [path, setPath] = useState('clustering');
