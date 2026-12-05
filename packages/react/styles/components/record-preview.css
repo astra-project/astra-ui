@@ -11,6 +11,13 @@
   font: 400 var(--astra-font-size)/1.5 var(--astra-font-body);
 }
 
+/* Set in a page, a preview draws the frame a popover would give it. */
+:where(.astra-ui)
+  .astra-record-preview:where([data-framed]) {
+  border: 1px solid color-mix(in srgb, var(--astra-kind) 55%, transparent);
+  border-radius: var(--astra-radius-preview);
+}
+
 :where(.astra-ui)
   .astra-record-preview__header.astra-surface-header {
   min-height: 0;

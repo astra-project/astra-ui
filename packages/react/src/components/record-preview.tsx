@@ -95,6 +95,8 @@ export interface RecordPreviewProps
   renderRecordReference?: RecordPreviewReferenceRenderer | undefined;
   /** Compact decision previews show this many supporting insights before a remaining count. */
   maxSupportingInsights?: number | undefined;
+  /** Draws the frame a `PreviewPopover` gives its content, for a preview set in a page. */
+  framed?: boolean | undefined;
 }
 
 function claimExcerpt(claim: string): string {
@@ -697,6 +699,7 @@ export const RecordPreview = forwardRef<HTMLElement, RecordPreviewProps>(functio
     onOpenAnalysis,
     renderRecordReference,
     maxSupportingInsights = 3,
+    framed,
     className,
     ...props
   },
@@ -723,6 +726,7 @@ export const RecordPreview = forwardRef<HTMLElement, RecordPreviewProps>(functio
       data-entry-kind={entry.kind}
       data-value-product={entry.kind === 'value' && entry.product ? '' : undefined}
       data-kind={previewKind(entry, index)}
+      data-framed={framed ? '' : undefined}
       {...props}
       ref={ref}
       className={cn('astra-record-preview', className)}

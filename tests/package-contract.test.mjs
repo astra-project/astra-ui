@@ -372,6 +372,16 @@ test('isolate.css acts on marked roots only, and rolls a reset on every element 
     'the rollback covers the pseudo-elements a reset on every element covers');
 });
 
+test('a framed record preview draws the frame of the preview popover', async () => {
+  const declarations = async (file, selector) => rules(stripComments(await readFile(new URL(file, stylesDirectory), 'utf8')))
+    .find(([found]) => found.replace(/\s+/g, ' ') === selector)?.[1] ?? '';
+  const frame = (body) => ['border', 'border-radius'].map((property) => body.match(new RegExp(`(?:^|;|\\s)${property}:\\s*([^;]+);`))?.[1]);
+  const popover = frame(await declarations('primitives/preview-popover.css', ':where(.astra-ui) .astra-preview-popover__surface'));
+  const preview = frame(await declarations('components/record-preview.css', ':where(.astra-ui) .astra-record-preview:where([data-framed])'));
+  assert.ok(popover.every(Boolean), 'the popover surface declares a border and a radius');
+  assert.deepEqual(preview, popover, 'a record reads the same where it is placed as where it is referenced');
+});
+
 test('the intentionally low-contrast faint token is decorative only', async () => {
   const consumers = [];
   for (const url of await filesUnder(stylesDirectory, /\.css$/)) {

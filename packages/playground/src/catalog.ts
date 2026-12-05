@@ -49,7 +49,7 @@ export const catalog: Record<string, Entry[]> = {
       'Focused passage': papers('FocusedPassage'), 'Rotated 90': papers('Rotated90'),
       'Rotated 180': papers('Rotated180'), 'Rotated 270': papers('Rotated270') } },
     { name: 'RecordDialog', states: { Modal: records('ModalRecord') } },
-    { name: 'RecordPreview', states: { Decision: records('DecisionPreview') } },
+    { name: 'RecordPreview', states: { Decision: records('DecisionPreview'), 'In a page': records('PlacedPreviews') } },
   ],
   Blocks: [
     { name: 'AnalysisTree', states: { Clustering: explorer('Tree') } },

@@ -13,6 +13,15 @@ export function DecisionPreview() {
   return <RecordPreview document={analysisDocument} index={index} entry={{ kind: 'record', analysis: analysisRoot, record }} />;
 }
 
+/** Previews set in a page, each in the frame its popover would draw. */
+export function PlacedPreviews() {
+  const records = [analysisRoot.decisions[0], finding, insight];
+  return <div style={{ display: 'grid', gap: 20, maxWidth: 640 }}>
+    {records.map((record) => record && <RecordPreview key={record.ref} framed document={analysisDocument} index={index}
+      entry={{ kind: 'record', analysis: analysisRoot, record }} renderArtifact={renderArtifact} />)}
+  </div>;
+}
+
 export function HoverPreview() {
   return <PreviewPopover label="Decision preview" kind="decision" defaultOpen
     trigger={<InlineReference kind="decision">Method choice</InlineReference>}>
