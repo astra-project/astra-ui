@@ -2,17 +2,18 @@
  * Restore shared layers where an embedding application styles native elements.
  * Host chrome should use its own layer; inline styles and user-important rules remain effective.
  */
-.astra-ui.astra-isolate :is(a, button, input, select, textarea, code, kbd, pre, samp, tt, p, li, blockquote, h1, h2, h3, h4, h5, h6) {
+.astra-ui.astra-isolate :is(a, button, input, select, textarea, code, kbd, pre, samp, tt, p, li, blockquote, h1, h2, h3, h4, h5, h6, strong, small, figure, img, dialog) {
   all: revert-layer;
 }
 
 /* A reset on every element, such as the `*` rule of Tailwind's preflight, is
- * unlayered as well, so it outranks every border the components declare. This
- * rollback has no specificity: imported after the reset it wins by order, and
- * any other border rule of the application still applies.
+ * unlayered as well, so it outranks the box model and every border the
+ * components declare. This rollback has no specificity: imported after the
+ * reset it wins by order, and any other rule of the application still applies.
  */
 :where(.astra-ui.astra-isolate, .astra-ui.astra-isolate *),
 :where(.astra-ui.astra-isolate, .astra-ui.astra-isolate *)::before,
 :where(.astra-ui.astra-isolate, .astra-ui.astra-isolate *)::after {
+  box-sizing: revert-layer;
   border: revert-layer;
 }
