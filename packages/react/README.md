@@ -16,21 +16,14 @@ bytes and URLs, paper fetching, routing, and state.
 
 ## Installation
 
-Build this checkout against SDK rc2. From the `astra-ui` repository root:
+Install the package with the SDK it reads, and React 18 or 19:
 
 ```bash
-npm ci
-npm pack --workspace @astra-spec/ui
-```
-
-In the consuming application, install the resulting tarball and the matching SDK:
-
-```bash
-npm install /path/to/astra-ui/astra-spec-ui-0.0.7.tgz @astra-spec/sdk@0.2.0-rc2 react@18 react-dom@18
+npm install @astra-spec/ui@0.1.0 @astra-spec/sdk@0.2.0 react@18 react-dom@18
 ```
 
 The package is ESM-only and requires Node.js 20 or newer. Its peer dependency
-ranges for this branch are `@astra-spec/sdk@^0.2.0-rc2` and React/React DOM 18 or 19.
+ranges are `@astra-spec/sdk@^0.2.0` and React/React DOM 18 or 19.
 
 ## Quick start
 
