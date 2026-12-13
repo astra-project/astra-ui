@@ -46,7 +46,7 @@ retain control of loading, files, network requests, routing, and state.
 Install the package with the SDK it reads, and React 18 or 19:
 
 ```bash
-npm install @astra-spec/ui@0.1.0 @astra-spec/sdk@0.2.0 react@18 react-dom@18
+npm install @astra-spec/ui @astra-spec/sdk react react-dom
 ```
 
 ```tsx
@@ -96,8 +96,8 @@ Import the layer you need, for example `@astra-spec/ui/components` or
 
 ## Development
 
-The workspace pins the published `@astra-spec/sdk@0.2.0` for astra-spec
-0.1.0.
+The workspace develops against the published `@astra-spec/sdk` release that
+`package.json` pins.
 
 Requires Node.js 20 or newer. The playground loads the package stylesheet and
 nothing else, so it shows the package as a host gets it. Its theme switch sets

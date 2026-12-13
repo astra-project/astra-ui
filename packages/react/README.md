@@ -19,7 +19,7 @@ bytes and URLs, paper fetching, routing, and state.
 Install the package with the SDK it reads, and React 18 or 19:
 
 ```bash
-npm install @astra-spec/ui@0.1.0 @astra-spec/sdk@0.2.0 react@18 react-dom@18
+npm install @astra-spec/ui @astra-spec/sdk react react-dom
 ```
 
 The package is ESM-only and requires Node.js 20 or newer. Its peer dependency
