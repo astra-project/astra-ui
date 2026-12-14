@@ -1,6 +1,6 @@
 {
   "name": "@astra-spec/ui",
-  "version": "0.0.7",
+  "version": "0.1.0",
   "description": "React components for rendering resolved ASTRA analyses",
   "license": "BSD-3-Clause",
   "homepage": "https://github.com/astra-project/astra-ui#readme",
