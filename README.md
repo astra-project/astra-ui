@@ -43,17 +43,10 @@ retain control of loading, files, network requests, routing, and state.
 
 ## Quick start
 
-Build this checkout against SDK rc2. From the `astra-ui` repository root:
+Install the package with the SDK it reads, and React 18 or 19:
 
 ```bash
-npm ci
-npm pack --workspace @astra-spec/ui
-```
-
-In the consuming application, install the resulting tarball and the matching SDK:
-
-```bash
-npm install /path/to/astra-ui/astra-spec-ui-0.0.7.tgz @astra-spec/sdk@0.2.0-rc2 react@18 react-dom@18
+npm install @astra-spec/ui @astra-spec/sdk react react-dom
 ```
 
 ```tsx
@@ -103,8 +96,8 @@ Import the layer you need, for example `@astra-spec/ui/components` or
 
 ## Development
 
-The workspace pins the published `@astra-spec/sdk@0.2.0-rc2` for astra-spec
-0.1.0rc3.
+The workspace develops against the published `@astra-spec/sdk` release that
+`package.json` pins.
 
 Requires Node.js 20 or newer. The playground loads the package stylesheet and
 nothing else, so it shows the package as a host gets it. Its theme switch sets
